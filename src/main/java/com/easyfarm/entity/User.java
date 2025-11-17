@@ -6,6 +6,7 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 import com.baomidou.mybatisplus.annotation.TableName;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
@@ -20,6 +21,7 @@ import lombok.Setter;
  */
 @Data
 @TableName("user")
+@Schema(description = "用户实体")
 public class User implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -28,36 +30,43 @@ public class User implements Serializable {
      * 用户ID
      */
     @TableId(value = "user_id", type = IdType.AUTO)
+    @Schema(description = "用户ID")
     private Integer userId;
 
     /**
      * 用户名
      */
+    @Schema(description = "用户名")
     private String username;
 
     /**
      * 密码
      */
+    @Schema(description = "密码")
     private String password;
 
     /**
      * 手机号
      */
+    @Schema(description = "手机号")
     private String phone;
 
     /**
      * 账号状态：0-禁用，1-启用
      */
+    @Schema(description = "账号状态：0-禁用，1-启用")
     private Integer status;
 
     /**
      * 创建时间
      */
+    @Schema(description = "创建时间")
     private LocalDateTime createdTime;
 
     /**
      * 更新时间
      */
+    @Schema(description = "更新时间")
     private LocalDateTime updatedTime;
 
 

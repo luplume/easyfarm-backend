@@ -3,6 +3,8 @@ package com.easyfarm.service;
 import com.easyfarm.entity.User;
 import com.baomidou.mybatisplus.extension.service.IService;
 
+import java.util.Map;
+
 /**
  * <p>
  * 用户基础表 服务类
@@ -13,4 +15,9 @@ import com.baomidou.mybatisplus.extension.service.IService;
  */
 public interface IUserService extends IService<User> {
 
+    Map<String, Object> login(User user);
+
+    Map<String, Object> info(String token);
+
+    void logout(String token);
 }

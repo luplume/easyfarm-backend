@@ -35,6 +35,10 @@ public class Result<T> {
         return new Result<T>(201, "fail", data);
     }
 
+    public static <T> Result<T> fail(int code, String massage) {
+        return new Result<T>(code, massage,null);
+    }
+
     public static <T> Result<T> fail(String massage, T data) {
         return new Result<T>(201, massage, data);
     }
