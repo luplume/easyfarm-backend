@@ -52,6 +52,18 @@ public class User implements Serializable {
     private String phone;
 
     /**
+     * 邮箱
+     */
+    @Schema(description = "邮箱")
+    private String email;
+
+    /**
+     * 头像
+     */
+    @Schema(description = "头像")
+    private String avatar;
+
+    /**
      * 账号状态：0-禁用，1-启用
      */
     @Schema(description = "账号状态：0-禁用，1-启用")
@@ -68,6 +80,12 @@ public class User implements Serializable {
      */
     @Schema(description = "更新时间")
     private LocalDateTime updatedTime;
+
+    /**
+     * 最后登录时间
+     */
+    @Schema(description = "最后登录时间")
+    private LocalDateTime lastLoginTime;
 
 
 }

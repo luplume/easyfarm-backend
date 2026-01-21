@@ -51,6 +51,11 @@ public class Consumer implements Serializable {
     private Integer gender;
 
     /**
+     * 真实姓名
+     */
+    private String realName;
+
+    /**
      * 创建时间
      */
     private LocalDateTime createdTime;

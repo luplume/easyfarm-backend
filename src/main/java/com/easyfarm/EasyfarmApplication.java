@@ -14,8 +14,8 @@ public class EasyfarmApplication {
         // 绿色文本
         String GREEN = "\033[32m";
 
-        System.out.println(GREEN + " ➜ " + RESET +  "SwaggerUI: " + "http://localhost:9999/swagger-ui/index.html");
-        System.out.println(GREEN + " ➜ " + RESET +  "Knife4jUI: " + "http://localhost:9999/doc.html");
+        System.out.println(GREEN + " ➜ " + RESET +  "SwaggerUI: " + "http://localhost:8080/swagger-ui/index.html");
+        System.out.println(GREEN + " ➜ " + RESET +  "Knife4jUI: " + "http://localhost:8080/doc.html");
     }
 
 }

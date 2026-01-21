@@ -20,4 +20,8 @@ public interface IUserService extends IService<User> {
     Map<String, Object> info(String token);
 
     void logout(String token);
+
+    boolean updatePassword(String token, String oldPassword, String newPassword);
+
+    boolean updateUser(String token, User user);
 }

@@ -56,14 +56,19 @@ public class Farmer implements Serializable {
     private String authFileUrl;
 
     /**
-     * 认证备注
-     */
-    private String authRemark;
-
-    /**
      * 认证时间
      */
     private LocalDateTime authTime;
+
+    /**
+     * 农场名称
+     */
+    private String farmName;
+
+    /**
+     * 农场地址
+     */
+    private String farmAddress;
 
     /**
      * 创建时间

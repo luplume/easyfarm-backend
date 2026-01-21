@@ -12,7 +12,7 @@ import java.util.List;
 @AllArgsConstructor
 public class Result<T> {
     private int code;
-    private String massage;
+    private String message;
     private T data;
 
     public static <T> Result<T> success() {
