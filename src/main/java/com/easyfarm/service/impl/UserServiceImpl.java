@@ -2,6 +2,7 @@ package com.easyfarm.service.impl;
 
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.easyfarm.entity.vo.UserVO;
 import com.easyfarm.entity.User;
 import com.easyfarm.mapper.UserMapper;
 import com.easyfarm.service.IUserService;
@@ -64,13 +65,17 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         if (obj != null) {
             // 将Redis中的对象转换为User实体
             User loginUser = JSON.parseObject(JSON.toJSONString(obj), User.class);
+            UserVO userVO = getUserById(loginUser.getUserId());
 
             Map<String, Object> data = new HashMap<>();
-            data.put("id", loginUser.getUserId());
-            data.put("username", loginUser.getUsername());
-            data.put("email", loginUser.getEmail());
-            data.put("phone", loginUser.getPhone());
-            data.put("avatar", loginUser.getAvatar());
+            data.put("id", userVO.getUserId());
+            data.put("username", userVO.getUsername());
+            data.put("email", userVO.getEmail());
+            data.put("phone", userVO.getPhone());
+            data.put("avatar", userVO.getAvatar());
+            data.put("gender", userVO.getGender());
+            data.put("nickname", userVO.getNickname());
+            data.put("realName", userVO.getRealName());
 
             List<String> roles = new ArrayList<>();
             data.put("roles", roles);
@@ -146,5 +151,17 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
             }
         }
         return false;
+    }
+
+    /** 获取所有用户列表 */
+    @Override
+    public List<UserVO> getUserList(String username, String gender, String phone, String email, String status) {
+        return userMapper.selectAllUsers(username, gender, phone, email, status);
+    }
+
+    /** 根据用户ID获取用户信息 */
+    @Override
+    public UserVO getUserById(Integer userId) {
+        return userMapper.selectUserById(userId);
     }
 }

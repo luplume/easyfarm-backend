@@ -2,4 +2,34 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.easyfarm.mapper.UserMapper">
 
+    <select id="selectAllUsers" resultType="com.easyfarm.entity.vo.UserVO">
+        SELECT u.*, c.gender, c.nickname, c.real_name as realName
+        FROM user u
+        LEFT JOIN consumer c ON u.user_id = c.user_id
+        <where>
+            <if test="username != null and username != ''">
+                AND u.username LIKE CONCAT('%', #{username}, '%')
+            </if>
+            <if test="gender != null and gender != ''">
+                AND c.gender = #{gender}
+            </if>
+            <if test="phone != null and phone != ''">
+                AND u.phone LIKE CONCAT('%', #{phone}, '%')
+            </if>
+            <if test="email != null and email != ''">
+                AND u.email LIKE CONCAT('%', #{email}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                AND u.status = #{status}
+            </if>
+        </where>
+    </select>
+
+    <!-- 根据用户ID关联查询获取用户信息，包括consumer表的gender字段 -->
+    <select id="selectUserById" parameterType="java.lang.Integer" resultType="com.easyfarm.entity.vo.UserVO">
+        SELECT u.*, c.gender, c.nickname, c.real_name as realName
+        FROM user u
+        LEFT JOIN consumer c ON u.user_id = c.user_id
+        WHERE u.user_id = #{userId}
+    </select>
 </mapper>

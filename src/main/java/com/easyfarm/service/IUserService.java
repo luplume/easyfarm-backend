@@ -1,8 +1,10 @@
 package com.easyfarm.service;
 
+import com.easyfarm.entity.vo.UserVO;
 import com.easyfarm.entity.User;
 import com.baomidou.mybatisplus.extension.service.IService;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -24,4 +26,8 @@ public interface IUserService extends IService<User> {
     boolean updatePassword(String token, String oldPassword, String newPassword);
 
     boolean updateUser(String token, User user);
+
+    List<UserVO> getUserList(String username, String gender, String phone, String email, String status);
+
+    UserVO getUserById(Integer userId);
 }

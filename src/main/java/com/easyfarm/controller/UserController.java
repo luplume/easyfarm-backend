@@ -1,7 +1,8 @@
 package com.easyfarm.controller;
 
-import com.easyfarm.common.vo.Result;
-import com.easyfarm.common.vo.PasswordUpdateRequest;
+import com.easyfarm.common.Result;
+import com.easyfarm.common.PasswordUpdateRequest;
+import com.easyfarm.entity.vo.UserVO;
 import com.easyfarm.entity.User;
 import com.easyfarm.service.IUserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -30,8 +31,13 @@ public class UserController {
 
     @GetMapping("/list")
     @Operation(summary = "获取所有用户列表")
-    public Result<List<User>> list() {
-        List<User> list = userService.list();
+    public Result<List<UserVO>> list(
+            @RequestParam(value = "username", required = false) String username,
+            @RequestParam(value = "gender", required = false) String gender,
+            @RequestParam(value = "phone", required = false) String phone,
+            @RequestParam(value = "email", required = false) String email,
+            @RequestParam(value = "status", required = false) String status) {
+        List<UserVO> list = userService.getUserList(username, gender, phone, email, status);
         return Result.success("查询成功", list);
     }
 

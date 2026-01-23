@@ -1,11 +1,8 @@
-package com.easyfarm.common.vo;
+package com.easyfarm.common;
 
-import com.easyfarm.entity.User;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.util.List;
 
 @Data
 @NoArgsConstructor
@@ -17,6 +14,10 @@ public class Result<T> {
 
     public static <T> Result<T> success() {
         return new Result<T>(200, "success", null);
+    }
+
+    public static <T> Result<T> success(String massage) {
+        return new Result<T>(200, massage, null);
     }
 
     public static <T> Result<T> success(T data) {
