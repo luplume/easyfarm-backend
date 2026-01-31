@@ -28,8 +28,8 @@ public class Farmer implements Serializable {
     /**
      * 农户ID
      */
-    @TableId(value = "farmer_id", type = IdType.AUTO)
-    private Integer farmerId;
+    @TableId(value = "id", type = IdType.AUTO)
+    private Integer id;
 
     /**
      * 用户ID
@@ -47,6 +47,16 @@ public class Farmer implements Serializable {
     private String idCard;
 
     /**
+     * 农场/农户名称
+     */
+    private String farmName;
+
+    /**
+     * 农场地址
+     */
+    private String farmAddress;
+
+    /**
      * 认证状态：0-未认证，1-审核中，2-已认证，3-认证失败
      */
     private Integer authStatus;
@@ -61,16 +71,6 @@ public class Farmer implements Serializable {
      */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime authTime;
-
-    /**
-     * 农场名称
-     */
-    private String farmName;
-
-    /**
-     * 农场地址
-     */
-    private String farmAddress;
 
     /**
      * 创建时间

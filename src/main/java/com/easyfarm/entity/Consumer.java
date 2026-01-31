@@ -28,8 +28,8 @@ public class Consumer implements Serializable {
     /**
      * 消费者ID
      */
-    @TableId(value = "consumer_id", type = IdType.AUTO)
-    private Integer consumerId;
+    @TableId(value = "id", type = IdType.AUTO)
+    private Integer id;
 
     /**
      * 用户ID

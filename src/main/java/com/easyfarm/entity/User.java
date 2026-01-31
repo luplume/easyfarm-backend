@@ -30,9 +30,9 @@ public class User implements Serializable {
     /**
      * 用户ID
      */
-    @TableId(value = "user_id", type = IdType.AUTO)
+    @TableId(value = "id", type = IdType.AUTO)
     @Schema(description = "用户ID")
-    private Integer userId;
+    private Integer id;
 
     /**
      * 用户名
@@ -71,6 +71,13 @@ public class User implements Serializable {
     private Integer status;
 
     /**
+     * 最后登录时间
+     */
+    @Schema(description = "最后登录时间")
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    private LocalDateTime lastLoginTime;
+
+    /**
      * 创建时间
      */
     @Schema(description = "创建时间")
@@ -85,11 +92,8 @@ public class User implements Serializable {
     private LocalDateTime updatedTime;
 
     /**
-     * 最后登录时间
+     * 是否删除：0-否，1-是
      */
-    @Schema(description = "最后登录时间")
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
-    private LocalDateTime lastLoginTime;
-
-
+    @Schema(description = "是否删除：0-否，1-是")
+    private Integer isDeleted;
 }

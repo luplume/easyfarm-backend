@@ -1,12 +1,16 @@
 package com.easyfarm.controller;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.easyfarm.common.Result;
-import com.easyfarm.common.PasswordUpdateRequest;
-import com.easyfarm.entity.vo.UserVO;
+import com.easyfarm.entity.dto.UserUpdatePasswordReq;
+import com.easyfarm.entity.dto.UserAddReq;
+import com.easyfarm.entity.dto.UserQueryReq;
+import com.easyfarm.entity.vo.UserVo;
 import com.easyfarm.entity.User;
 import com.easyfarm.service.IUserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,21 +33,9 @@ public class UserController {
     @Autowired
     IUserService userService;
 
-    @GetMapping("/list")
-    @Operation(summary = "获取所有用户列表")
-    public Result<List<UserVO>> list(
-            @RequestParam(value = "username", required = false) String username,
-            @RequestParam(value = "gender", required = false) String gender,
-            @RequestParam(value = "phone", required = false) String phone,
-            @RequestParam(value = "email", required = false) String email,
-            @RequestParam(value = "status", required = false) String status) {
-        List<UserVO> list = userService.getUserList(username, gender, phone, email, status);
-        return Result.success("查询成功", list);
-    }
-
     @PostMapping("/login")
-    @Operation(summary = "登录")
-    public Result<Map<String, Object>> login(@RequestBody User user) {
+    @Operation(summary = "用户登录")
+    public Result<Map<String, Object>> login(@Valid @RequestBody User user) {
         Map<String, Object> data = userService.login(user);
         if (data != null) {
             return Result.success(data);
@@ -51,30 +43,56 @@ public class UserController {
         return Result.fail(202, "用户名或密码错误");
     }
 
+    @PostMapping("/logout")
+    @Operation(summary = "用户登出")
+    public Result<?> logout(@RequestHeader(value = "Authorization") String authorization) {
+        userService.logout(authorization);
+        return Result.success();
+    }
+
     @GetMapping("/info")
-    @Operation(summary = "获取用户信息")
-    public Result<Map<String, Object>> info(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        Map<String, Object> data = userService.info(authorization);
+    @Operation(summary = "查询当前用户信息")
+    public Result<UserVo> info(@RequestHeader(value = "Authorization", required = false) String authorization) {
+        UserVo data = userService.info(authorization);
         if (data != null) {
-            return Result.success(data);
+            return Result.success("查询成功", data);
         }
         return Result.fail(203, "用户信息无效，请重新登录");
     }
 
-    @PostMapping("/logout")
-    @Operation(summary = "注销登录")
-    public Result<?> logout(@RequestHeader(value = "Authorization", required = false) String authorization, @RequestHeader(value = "X-Token", required = false) String token) {
-        // 优先从Authorization header获取token
-        if (authorization != null && authorization.startsWith("user:")) {
-            token = authorization.substring(5);
+    @GetMapping("/list")
+    @Operation(summary = "查询用户列表")
+    public Result<List<UserVo>> list(@Valid UserQueryReq userQueryReq) {
+        List<UserVo> list = userService.getUsers(userQueryReq);
+        return Result.success("查询成功", list);
+    }
+
+    @GetMapping("/page")
+    @Operation(summary = "分页查询用户列表")
+    public Result<IPage<UserVo>> page(@Valid UserQueryReq userQueryReq) {
+        return Result.success(userService.getUsersByPage(userQueryReq));
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "根据id查询用户信息")
+    public Result<UserVo> getUserById(@PathVariable Integer id) {
+        UserVo user = userService.getUserById(id);
+        return Result.success("查询成功", user);
+    }
+
+    @PostMapping("/add")
+    @Operation(summary = "新增用户")
+    public Result<?> add(@Valid @RequestBody UserAddReq userAddReq) {
+        boolean result = userService.addUser(userAddReq);
+        if (result) {
+            return Result.success("用户新增成功");
         }
-        userService.logout(token);
-        return Result.success();
+        return Result.fail(206, "用户新增失败");
     }
 
     @PutMapping("/update")
-    @Operation(summary = "修改用户信息")
-    public Result<?> updateUser(@RequestHeader(value = "Authorization", required = false) String authorization, @RequestBody User user) {
+    @Operation(summary = "修改用户")
+    public Result<?> update(@Valid @RequestHeader(value = "Authorization", required = false) String authorization, @RequestBody User user) {
         boolean result = userService.updateUser(authorization, user);
         if (result) {
             return Result.success("用户信息修改成功");
@@ -84,13 +102,23 @@ public class UserController {
 
     @PostMapping("/updatePassword")
     @Operation(summary = "修改密码")
-    public Result<?> updatePassword(@RequestHeader(value = "Authorization", required = false) String authorization, @RequestBody PasswordUpdateRequest passwordUpdateRequest) {
-        String oldPassword = passwordUpdateRequest.getOldPassword();
-        String newPassword = passwordUpdateRequest.getNewPassword();
+    public Result<?> updatePassword(@RequestHeader(value = "Authorization", required = false) String authorization, @Valid @RequestBody UserUpdatePasswordReq userUpdatePasswordReq) {
+        String oldPassword = userUpdatePasswordReq.getOldPassword();
+        String newPassword = userUpdatePasswordReq.getNewPassword();
         boolean result = userService.updatePassword(authorization, oldPassword, newPassword);
         if (result) {
             return Result.success("密码修改成功");
         }
         return Result.fail(204, "旧密码错误或修改失败");
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "删除用户")
+    public Result<?> delete(@PathVariable Integer id) {
+        boolean result = userService.deleteUser(id);
+        if (result) {
+            return Result.success("用户删除成功");
+        }
+        return Result.fail(207, "用户删除失败");
     }
 }

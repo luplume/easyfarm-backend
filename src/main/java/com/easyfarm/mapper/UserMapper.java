@@ -1,6 +1,8 @@
 package com.easyfarm.mapper;
 
-import com.easyfarm.entity.vo.UserVO;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.easyfarm.entity.dto.UserQueryReq;
+import com.easyfarm.entity.vo.UserVo;
 import com.easyfarm.entity.User;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
@@ -22,15 +24,15 @@ public interface UserMapper extends BaseMapper<User> {
     /**
      * 查询所有用户信息
      */
-    List<UserVO> selectAllUsers(
-            @Param("username") String username,
-            @Param("gender") String gender,
-            @Param("phone") String phone,
-            @Param("email") String email,
-            @Param("status") String status);
+    List<UserVo> selectUsers(@Param("userQueryReq") UserQueryReq userQueryReq);
+    
+    /**
+     * 分页查询所有用户信息
+     */
+    IPage<UserVo> selectUsersByPage(IPage<UserVo> page, @Param("userQueryReq") UserQueryReq userQueryReq);
 
     /**
      * 根据用户ID查询用户信息
      */
-    UserVO selectUserById(Integer userId);
+    UserVo selectUserById(Integer id);
 }

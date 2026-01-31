@@ -29,8 +29,8 @@ public class Product implements Serializable {
     /**
      * 商品ID
      */
-    @TableId(value = "product_id", type = IdType.AUTO)
-    private Integer productId;
+    @TableId(value = "id", type = IdType.AUTO)
+    private Integer id;
 
     /**
      * 商品名称
@@ -48,19 +48,19 @@ public class Product implements Serializable {
     private Integer stock;
 
     /**
-     * 主图地址
+     * 封面图
      */
-    private String mainImageUrl;
+    private String coverImage;
 
     /**
-     * 轮播图地址列表（逗号分隔）
+     * 轮播图（JSON数组）
      */
-    private String sliderImageUrls;
+    private String sliderImages;
 
     /**
      * 商品描述
      */
-    private String productDesc;
+    private String description;
 
     /**
      * 关联农户表ID
@@ -81,12 +81,23 @@ public class Product implements Serializable {
      * 创建时间
      */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
-    private LocalDateTime createTime;
+    private LocalDateTime createdTime;
 
     /**
      * 状态（0-下架，1-上架）
      */
     private Integer status;
+
+    /**
+     * 是否删除：0-否，1-是
+     */
+    private Integer isDeleted;
+
+    /**
+     * 更新时间
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    private LocalDateTime updatedTime;
 
 
 }

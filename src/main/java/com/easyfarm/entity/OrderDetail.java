@@ -27,8 +27,8 @@ public class OrderDetail implements Serializable {
     /**
      * 订单明细ID
      */
-    @TableId(value = "item_id", type = IdType.AUTO)
-    private Integer itemId;
+    @TableId(value = "id", type = IdType.AUTO)
+    private Integer id;
 
     /**
      * 关联订单表ID

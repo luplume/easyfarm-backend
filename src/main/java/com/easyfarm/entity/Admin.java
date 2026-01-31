@@ -27,8 +27,8 @@ public class Admin implements Serializable {
     /**
      * 管理员ID
      */
-    @TableId(value = "admin_id", type = IdType.AUTO)
-    private Integer adminId;
+    @TableId(value = "id", type = IdType.AUTO)
+    private Integer id;
 
     /**
      * 用户ID

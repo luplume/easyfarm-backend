@@ -1,35 +1,85 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.easyfarm.mapper.UserMapper">
+    
+    <resultMap id="UserVoResultMap" type="com.easyfarm.entity.vo.UserVo">
+        <id column="id" property="id" />
+        <result column="username" property="username" />
+        <result column="phone" property="phone" />
+        <result column="email" property="email" />
+        <result column="avatar" property="avatar" />
+        <result column="status" property="status" />
+        <result column="created_time" property="createdTime" />
+        <result column="updated_time" property="updatedTime" />
+        <result column="last_login_time" property="lastLoginTime" />
+        <result column="is_deleted" property="isDeleted" />
+        <!-- 使用子查询获取角色列表 -->
+        <collection property="roles" ofType="com.easyfarm.entity.vo.RoleVo" select="getRolesByUserId" column="id" />
+    </resultMap>
 
-    <select id="selectAllUsers" resultType="com.easyfarm.entity.vo.UserVO">
-        SELECT u.*, c.gender, c.nickname, c.real_name as realName
-        FROM user u
-        LEFT JOIN consumer c ON u.user_id = c.user_id
+    <resultMap id="RoleVoResultMap" type="com.easyfarm.entity.vo.RoleVo">
+        <id column="role_id" property="id" />
+        <result column="role_code" property="code" />
+        <result column="role_name" property="name" />
+        <result column="description" property="description" />
+    </resultMap>
+
+    <select id="getRolesByUserId" resultMap="RoleVoResultMap">
+        SELECT r.id as role_id, r.role_code, r.role_name, r.description
+        FROM user_role ur
+                 LEFT JOIN role r ON ur.role_id = r.id
+        WHERE ur.user_id = #{userId}
+    </select>
+
+    <select id="selectUsers" resultMap="UserVoResultMap">
+        SELECT DISTINCT u.* FROM user u
+        LEFT JOIN user_role ur ON u.id = ur.user_id
+        LEFT JOIN role r ON ur.role_id = r.id
         <where>
-            <if test="username != null and username != ''">
-                AND u.username LIKE CONCAT('%', #{username}, '%')
+            u.is_deleted = 0
+            <if test="userQueryReq.username != null and userQueryReq.username != ''">
+                AND u.username LIKE CONCAT('%', #{userQueryReq.username}, '%')
             </if>
-            <if test="gender != null and gender != ''">
-                AND c.gender = #{gender}
+            <if test="userQueryReq.phone != null and userQueryReq.phone != ''">
+                AND u.phone LIKE CONCAT('%', #{userQueryReq.phone}, '%')
             </if>
-            <if test="phone != null and phone != ''">
-                AND u.phone LIKE CONCAT('%', #{phone}, '%')
+            <if test="userQueryReq.email != null and userQueryReq.email != ''">
+                AND u.email LIKE CONCAT('%', #{userQueryReq.email}, '%')
             </if>
-            <if test="email != null and email != ''">
-                AND u.email LIKE CONCAT('%', #{email}, '%')
+            <if test="userQueryReq.status != null">
+                AND u.status = #{userQueryReq.status}
             </if>
-            <if test="status != null and status != ''">
-                AND u.status = #{status}
+            <if test="userQueryReq.role_id != null">
+                AND r.id = #{userQueryReq.role_id}
             </if>
         </where>
     </select>
 
-    <!-- 根据用户ID关联查询获取用户信息，包括consumer表的gender字段 -->
-    <select id="selectUserById" parameterType="java.lang.Integer" resultType="com.easyfarm.entity.vo.UserVO">
-        SELECT u.*, c.gender, c.nickname, c.real_name as realName
-        FROM user u
-        LEFT JOIN consumer c ON u.user_id = c.user_id
-        WHERE u.user_id = #{userId}
+    <select id="selectUsersByPage" resultMap="UserVoResultMap">
+        SELECT DISTINCT u.* FROM user u
+        LEFT JOIN user_role ur ON u.id = ur.user_id
+        LEFT JOIN role r ON ur.role_id = r.id
+        <where>
+            u.is_deleted = 0
+            <if test="userQueryReq.username != null and userQueryReq.username != ''">
+                AND u.username LIKE CONCAT('%', #{userQueryReq.username}, '%')
+            </if>
+            <if test="userQueryReq.phone != null and userQueryReq.phone != ''">
+                AND u.phone LIKE CONCAT('%', #{userQueryReq.phone}, '%')
+            </if>
+            <if test="userQueryReq.email != null and userQueryReq.email != ''">
+                AND u.email LIKE CONCAT('%', #{userQueryReq.email}, '%')
+            </if>
+            <if test="userQueryReq.status != null">
+                AND u.status = #{userQueryReq.status}
+            </if>
+            <if test="userQueryReq.role_id != null">
+                AND r.id = #{userQueryReq.role_id}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectUserById" parameterType="java.lang.Integer" resultMap="UserVoResultMap">
+        SELECT * FROM user WHERE id = #{id} AND is_deleted = 0
     </select>
 </mapper>

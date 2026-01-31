@@ -21,7 +21,7 @@ import lombok.Setter;
  * @since 2025-11-07
  */
 @Data
-@TableName("orders")
+@TableName("`order`")
 public class Orders implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -29,8 +29,8 @@ public class Orders implements Serializable {
     /**
      * 订单ID
      */
-    @TableId(value = "order_id", type = IdType.AUTO)
-    private Integer orderId;
+    @TableId(value = "id", type = IdType.AUTO)
+    private Integer id;
 
     /**
      * 订单编号
@@ -53,15 +53,21 @@ public class Orders implements Serializable {
     private BigDecimal totalAmount;
 
     /**
-     * 订单状态（待支付/已支付/已发货/已收货等）
+     * 订单状态：0-待支付，1-已支付，2-已发货，3-已完成，4-已取消，5-已退款
      */
-    private String status;
+    private Integer status;
 
     /**
-     * 订单创建时间
+     * 创建时间
      */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
-    private LocalDateTime createTime;
+    private LocalDateTime createdTime;
+
+    /**
+     * 更新时间
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    private LocalDateTime updatedTime;
 
     /**
      * 支付时间

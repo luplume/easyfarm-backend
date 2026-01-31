@@ -28,8 +28,8 @@ public class ProductData implements Serializable {
     /**
      * 统计ID
      */
-    @TableId(value = "stat_id", type = IdType.AUTO)
-    private Integer statId;
+    @TableId(value = "id", type = IdType.AUTO)
+    private Integer id;
 
     /**
      * 统计日期

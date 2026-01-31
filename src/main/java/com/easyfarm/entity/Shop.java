@@ -28,8 +28,8 @@ public class Shop implements Serializable {
     /**
      * 店铺ID
      */
-    @TableId(value = "shop_id", type = IdType.AUTO)
-    private Integer shopId;
+    @TableId(value = "id", type = IdType.AUTO)
+    private Integer id;
 
     /**
      * 关联农户表ID
@@ -44,18 +44,30 @@ public class Shop implements Serializable {
     /**
      * 店铺描述
      */
-    private String shopDesc;
+    private String description;
 
     /**
-     * 店铺头像地址
+     * 店铺头像
      */
-    private String shopAvatar;
+    private String avatar;
 
     /**
      * 开店时间
      */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime openTime;
+
+    /**
+     * 创建时间
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    private LocalDateTime createdTime;
+
+    /**
+     * 更新时间
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    private LocalDateTime updatedTime;
 
 
 }

@@ -28,8 +28,8 @@ public class ShoppingCart implements Serializable {
     /**
      * 购物车ID
      */
-    @TableId(value = "cart_id", type = IdType.AUTO)
-    private Integer cartId;
+    @TableId(value = "id", type = IdType.AUTO)
+    private Integer id;
 
     /**
      * 关联消费者表ID
@@ -47,10 +47,16 @@ public class ShoppingCart implements Serializable {
     private Integer quantity;
 
     /**
-     * 加入购物车时间
+     * 创建时间
      */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
-    private LocalDateTime addTime;
+    private LocalDateTime createdTime;
+
+    /**
+     * 更新时间
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    private LocalDateTime updatedTime;
 
 
 }
