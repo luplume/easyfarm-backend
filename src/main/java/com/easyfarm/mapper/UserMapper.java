@@ -35,4 +35,9 @@ public interface UserMapper extends BaseMapper<User> {
      * 根据用户ID查询用户信息
      */
     UserVo selectUserById(Integer id);
+    
+    /**
+     * 根据用户ID修改用户信息
+     */
+    int updateUser(@Param("user") User user);
 }

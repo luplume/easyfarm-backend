@@ -199,21 +199,16 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
             // 将Redis中的对象转换为User实体
             User loginUser = JSON.parseObject(JSON.toJSONString(obj), User.class);
 
-            // 根据用户ID查询数据库中的用户信息
-            User dbUser = userMapper.selectById(loginUser.getId());
-            if (dbUser != null) {
-                // 更新用户信息
-                dbUser.setPhone(user.getPhone());
-                dbUser.setEmail(user.getEmail());
-                dbUser.setAvatar(user.getAvatar());
-                dbUser.setUpdatedTime(LocalDateTime.now());
-
-                // 更新数据库
-                userMapper.updateById(dbUser);
-
+            // 设置要更新的用户ID
+            user.setId(loginUser.getId());
+            
+            int result = userMapper.updateUser(user);
+            
+            if (result > 0) {
                 // 更新Redis中的用户信息
-                dbUser.setPassword(null);
-                redisTemplate.opsForValue().set(token, dbUser, 30, TimeUnit.MINUTES);
+                User updatedUser = userMapper.selectById(loginUser.getId());
+                updatedUser.setPassword(null);
+                redisTemplate.opsForValue().set(token, updatedUser, 30000, TimeUnit.MINUTES);
 
                 return true;
             }
@@ -244,7 +239,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
                 
                 // 更新Redis中的用户信息
                 user.setPassword(null);
-                redisTemplate.opsForValue().set(token, user, 30, TimeUnit.MINUTES);
+                redisTemplate.opsForValue().set(token, user, 30000, TimeUnit.MINUTES);
                 
                 return true;
             }

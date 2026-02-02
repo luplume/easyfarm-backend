@@ -92,7 +92,7 @@ public class UserController {
 
     @PutMapping("/update")
     @Operation(summary = "修改用户")
-    public Result<?> update(@Valid @RequestHeader(value = "Authorization", required = false) String authorization, @RequestBody User user) {
+    public Result<?> update(@RequestHeader(value = "Authorization", required = false) String authorization, @Valid @RequestBody User user) {
         boolean result = userService.updateUser(authorization, user);
         if (result) {
             return Result.success("用户信息修改成功");
