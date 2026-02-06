@@ -1,7 +1,7 @@
 package com.easyfarm.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.easyfarm.entity.dto.UserAddReq;
+import com.easyfarm.entity.dto.UserDto;
 import com.easyfarm.entity.dto.UserQueryReq;
 import com.easyfarm.entity.vo.UserVo;
 import com.easyfarm.entity.User;
@@ -32,9 +32,11 @@ public interface IUserService extends IService<User> {
 
     UserVo getUserById(Integer id);
 
-    boolean addUser(UserAddReq userAddReq);
+    boolean addUser(UserDto userDto);
 
-    boolean updateUser(String token, User user);
+    boolean updateCurrentUser(String token, User user);
+    
+    boolean updateUser(UserDto userDto);
 
     boolean updatePassword(String token, String oldPassword, String newPassword);
 

@@ -3,7 +3,7 @@ package com.easyfarm.controller;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.easyfarm.common.Result;
 import com.easyfarm.entity.dto.UserUpdatePasswordReq;
-import com.easyfarm.entity.dto.UserAddReq;
+import com.easyfarm.entity.dto.UserDto;
 import com.easyfarm.entity.dto.UserQueryReq;
 import com.easyfarm.entity.vo.UserVo;
 import com.easyfarm.entity.User;
@@ -82,18 +82,28 @@ public class UserController {
 
     @PostMapping("/add")
     @Operation(summary = "新增用户")
-    public Result<?> add(@Valid @RequestBody UserAddReq userAddReq) {
-        boolean result = userService.addUser(userAddReq);
+    public Result<?> add(@Valid @RequestBody UserDto userDto) {
+        boolean result = userService.addUser(userDto);
         if (result) {
             return Result.success("用户新增成功");
         }
         return Result.fail(206, "用户新增失败");
     }
 
-    @PutMapping("/update")
-    @Operation(summary = "修改用户")
+    @PutMapping("/currentUpdate")
+    @Operation(summary = "修改当前用户信息")
     public Result<?> update(@RequestHeader(value = "Authorization", required = false) String authorization, @Valid @RequestBody User user) {
-        boolean result = userService.updateUser(authorization, user);
+        boolean result = userService.updateCurrentUser(authorization, user);
+        if (result) {
+            return Result.success("用户信息修改成功");
+        }
+        return Result.fail(205, "用户信息修改失败");
+    }
+    
+    @PutMapping("/update")
+    @Operation(summary = "修改指定用户信息")
+    public Result<?> updateById(@Valid @RequestBody UserDto userDto) {
+        boolean result = userService.updateUser(userDto);
         if (result) {
             return Result.success("用户信息修改成功");
         }
