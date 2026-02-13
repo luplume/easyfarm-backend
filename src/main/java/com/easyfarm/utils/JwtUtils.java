@@ -69,8 +69,8 @@ public class JwtUtils {
         Key key = getSigningKey();
         
         return Jwts.builder()
-                .setSubject(subject)
                 .setClaims(claims)
+                .setSubject(subject)
                 .setIssuedAt(now)
                 .setExpiration(expiration)
                 .setIssuer(issuer)
