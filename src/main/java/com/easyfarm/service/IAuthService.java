@@ -4,6 +4,7 @@ import com.easyfarm.entity.dto.LoginRequest;
 import com.easyfarm.entity.dto.LoginResponse;
 import com.easyfarm.entity.dto.RegisterRequest;
 import com.easyfarm.common.BusinessException;
+import com.easyfarm.entity.User;
 
 /**
  * 认证服务接口
@@ -41,4 +42,23 @@ public interface IAuthService {
      * @throws BusinessException 业务异常
      */
     boolean logout(String token) throws BusinessException;
+
+    /**
+     * 修改当前用户信息
+     * @param token 认证token
+     * @param user 用户信息
+     * @return 修改结果
+     * @throws BusinessException 业务异常
+     */
+    boolean updateCurrentUser(String token, User user) throws BusinessException;
+
+    /**
+     * 修改当前用户密码
+     * @param token 认证token
+     * @param oldPassword 旧密码
+     * @param newPassword 新密码
+     * @return 修改结果
+     * @throws BusinessException 业务异常
+     */
+    boolean updatePassword(String token, String oldPassword, String newPassword) throws BusinessException;
 }

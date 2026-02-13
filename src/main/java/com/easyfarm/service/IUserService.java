@@ -8,7 +8,6 @@ import com.easyfarm.entity.User;
 import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * <p>
@@ -19,13 +18,6 @@ import java.util.Map;
  * @since 2025-11-07
  */
 public interface IUserService extends IService<User> {
-
-    Map<String, Object> login(User user);
-
-    void logout(String token);
-
-    UserVo info(String token);
-
     List<UserVo> getUsers(UserQueryReq userQueryReq);
 
     IPage<UserVo> getUsersByPage(UserQueryReq userQueryReq);
@@ -34,11 +26,7 @@ public interface IUserService extends IService<User> {
 
     boolean addUser(UserDto userDto);
 
-    boolean updateCurrentUser(String token, User user);
-    
     boolean updateUser(UserDto userDto);
-
-    boolean updatePassword(String token, String oldPassword, String newPassword);
 
     boolean deleteUser(Integer id);
 }

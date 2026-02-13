@@ -1,6 +1,5 @@
 package com.easyfarm.service.impl;
 
-import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -11,14 +10,11 @@ import com.easyfarm.entity.vo.UserVo;
 import com.easyfarm.mapper.UserMapper;
 import com.easyfarm.service.*;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import com.easyfarm.common.Constants;
@@ -34,9 +30,6 @@ import com.easyfarm.common.Constants;
 @Service
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IUserService {
 
-    @Resource
-    RedisTemplate redisTemplate;
-
     @Autowired
     private UserMapper userMapper;
     
@@ -51,54 +44,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     
     @Autowired
     private IUserRoleService userRoleService;
-
-    /** 用户登录认证 */
-    @Override
-    public Map<String, Object> login(User user) {
-        LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<User>();
-        wrapper.eq(User::getUsername, user.getUsername());
-        wrapper.eq(User::getPassword, user.getPassword());
-
-        User loginUser = userMapper.selectOne(wrapper);
-
-        if (loginUser != null) {
-            // 更新最后登录时间
-            loginUser.setLastLoginTime(LocalDateTime.now());
-            userMapper.updateById(loginUser);
-            
-            String key = "user:" + UUID.randomUUID();
-            loginUser.setPassword(null);
-            // 将用户信息存入Redis
-            redisTemplate.opsForValue().set(key, loginUser, 30000, TimeUnit.MINUTES);
-
-            Map<String, Object> data = new HashMap<>();
-            data.put("token", key);
-            data.put("accessToken",  key);
-            return data;
-        }
-
-        return null;
-    }
-
-    /** 根据token注销用户信息 */
-    @Override
-    public void logout(String token) {
-        redisTemplate.delete(token);
-    }
-
-    /** 根据token获取用户信息 */
-    @Override
-    public UserVo info(String token) {
-        // 从Redis中根据token获取用户信息
-        Object obj = redisTemplate.opsForValue().get(token);
-        if (obj != null) {
-            // 将Redis中的对象转换为User实体
-            User loginUser = JSON.parseObject(JSON.toJSONString(obj), User.class);
-            return getUserById(loginUser.getId());
-        }
-
-        return null;
-    }
 
     /** 获取用户列表 */
     @Override
@@ -183,33 +128,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         return result > 0;
     }
 
-    /** 修改当前用户信息 */
-    @Override
-    public boolean updateCurrentUser(String token, User user) {
-        // 从Redis中根据token获取用户信息
-        Object obj = redisTemplate.opsForValue().get(token);
-        if (obj != null) {
-            // 将Redis中的对象转换为User实体
-            User loginUser = JSON.parseObject(JSON.toJSONString(obj), User.class);
-
-            // 设置要更新的用户ID为当前登录用户ID
-            user.setId(loginUser.getId());
-            
-            int result = userMapper.updateUser(user);
-            
-            if (result > 0) {
-                // 更新Redis中的用户信息
-                User updatedUser = userMapper.selectById(loginUser.getId());
-                updatedUser.setPassword(null);
-                redisTemplate.opsForValue().set(token, updatedUser, 30000, TimeUnit.MINUTES);
-
-                return true;
-            }
-        }
-        return false;
-    }
-    
-    /** 根据用户ID修改用户信息 */
     @Override
     public boolean updateUser(UserDto userDto) {
         // 更新用户基本信息
@@ -400,38 +318,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         userRoleService.save(userRole);
     }
 
-    /** 修改密码 */
-    @Override
-    public boolean updatePassword(String token, String oldPassword, String newPassword) {
-        // 从Redis中根据token获取用户信息
-        Object obj = redisTemplate.opsForValue().get(token);
-        if (obj != null) {
-            // 将Redis中的对象转换为User实体
-            User loginUser = JSON.parseObject(JSON.toJSONString(obj), User.class);
-            
-            // 验证旧密码是否正确
-            LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<User>();
-            wrapper.eq(User::getId, loginUser.getId());
-            wrapper.eq(User::getPassword, oldPassword);
-            
-            User user = userMapper.selectOne(wrapper);
-            if (user != null) {
-                // 更新密码
-                user.setPassword(newPassword);
-                user.setUpdatedTime(LocalDateTime.now());
-                userMapper.updateById(user);
-                
-                // 更新Redis中的用户信息
-                user.setPassword(null);
-                redisTemplate.opsForValue().set(token, user, 30000, TimeUnit.MINUTES);
-                
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** 删除用户 */
     @Override
     public boolean deleteUser(Integer id) {
         User user = userMapper.selectById(id);
