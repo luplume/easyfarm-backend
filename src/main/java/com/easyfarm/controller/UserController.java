@@ -26,7 +26,7 @@ import java.util.Map;
  * @since 2025-11-07
  */
 @RestController
-@RequestMapping("/user")
+@RequestMapping("/api/user")
 @Tag(name = "用户管理", description = "用户相关的API")
 public class UserController {
 

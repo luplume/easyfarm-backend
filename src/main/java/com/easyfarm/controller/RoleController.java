@@ -23,7 +23,7 @@ import java.util.List;
  * @since 2025-11-07
  */
 @RestController
-@RequestMapping("/role")
+@RequestMapping("/api/role")
 @Tag(name = "角色管理", description = "角色相关的API")
 public class RoleController {
 

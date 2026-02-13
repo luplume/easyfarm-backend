@@ -59,7 +59,7 @@ public class SecurityConfig {
             // 配置授权规则
             .authorizeHttpRequests(authorize -> authorize
                 // 允许访问的接口
-                .requestMatchers("/api/auth/**").permitAll()
+                .requestMatchers("/api/**").permitAll()
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-resources/**").permitAll()
                 .requestMatchers("/doc.html", "/webjars/**").permitAll()
                 .requestMatchers("/error").permitAll()

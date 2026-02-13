@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
  * @since 2025-11-07
  */
 @RestController
-@RequestMapping("/userRole")
+@RequestMapping("/api/userRole")
 @Tag(name = "用户角色管理", description = "用户角色相关的API")
 public class UserRoleController {
 

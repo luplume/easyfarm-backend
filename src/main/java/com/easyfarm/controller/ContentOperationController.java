@@ -12,7 +12,7 @@ import org.springframework.stereotype.Controller;
  * @since 2025-11-07
  */
 @Controller
-@RequestMapping("/contentOperation")
+@RequestMapping("/api/contentOperation")
 public class ContentOperationController {
 
 }

@@ -22,7 +22,7 @@ import java.util.List;
  * @since 2025-11-07
  */
 @RestController
-@RequestMapping("/admin")
+@RequestMapping("/api/admin")
 @Tag(name = "管理员管理", description = "管理员相关的API")
 public class AdminController {
 
