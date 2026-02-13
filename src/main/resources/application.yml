@@ -1,3 +1,4 @@
+# 服务配置
 server:
   port: 8080
 spring:
@@ -9,6 +10,23 @@ spring:
     redis:
       port: 6379
       host: localhost
+  # JWT配置
+  jwt:
+    secret: easyfarm-secret-key-20260212-secure-hmac-sha256-key
+    expiration: 86400000
+    issuer: easyfarm
+    # Header配置
+    header:
+      name: Authorization
+      prefix: Bearer
+  # 安全配置
+  security:
+    # 登录失败限制
+    login:
+      max-attempts: 5
+      lock-time-minutes: 15
+
+# 日志配置
 logging:
   level:
     com.easyfarm: debug
