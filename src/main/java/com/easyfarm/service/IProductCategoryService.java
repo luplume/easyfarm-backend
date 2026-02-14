@@ -4,12 +4,7 @@ import com.easyfarm.entity.ProductCategory;
 import com.baomidou.mybatisplus.extension.service.IService;
 
 /**
- * <p>
- * 商品分类表 服务类
- * </p>
- *
- * @author luplume
- * @since 2025-11-07
+ * 商品分类服务接口
  */
 public interface IProductCategoryService extends IService<ProductCategory> {
 

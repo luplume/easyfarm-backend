@@ -4,12 +4,7 @@ import com.easyfarm.entity.Shop;
 import com.baomidou.mybatisplus.extension.service.IService;
 
 /**
- * <p>
- * 店铺信息表 服务类
- * </p>
- *
- * @author luplume
- * @since 2025-11-07
+ * 店铺服务接口
  */
 public interface IShopService extends IService<Shop> {
 

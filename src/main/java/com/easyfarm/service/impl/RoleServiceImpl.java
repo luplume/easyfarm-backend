@@ -17,27 +17,16 @@ import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 
 /**
- * <p>
- * 角色表 服务实现类
- * </p>
- *
- * @author luplume
- * @since 2025-11-07
+ * 角色服务实现类
  */
 @Service
 public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements IRoleService {
 
-    /**
-     * 查询所有角色
-     */
     @Override
     public List<Role> getRoles() {
         return baseMapper.selectList(null);
     }
 
-    /**
-     * 分页查询角色列表
-     */
     @Override
     public IPage<Role> getRolesByPage(RoleQueryReq roleQueryReq) {
         Page<Role> page = new Page<>(roleQueryReq.getCurrent(), roleQueryReq.getSize());
@@ -58,33 +47,21 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements IR
         return baseMapper.selectPage(page, queryWrapper);
     }
 
-    /**
-     * 根据ID查询角色详情
-     */
     @Override
     public Role getRoleById(Integer id) {
         return baseMapper.selectById(id);
     }
 
-    /**
-     * 新增角色
-     */
     @Override
     public boolean addRole(Role role) {
         return save(role);
     }
 
-    /**
-     * 更新角色
-     */
     @Override
     public boolean updateRole(Role role) {
         return baseMapper.updateById(role) > 0;
     }
 
-    /**
-     * 删除角色
-     */
     @Override
     public boolean deleteRole(Integer id) {
         return removeById(id);

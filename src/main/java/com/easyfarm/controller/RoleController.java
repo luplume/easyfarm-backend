@@ -15,12 +15,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import java.util.List;
 
 /**
- * <p>
- * 角色表 前端控制器
- * </p>
- *
- * @author luplume
- * @since 2025-11-07
+ * 角色管理控制器
  */
 @RestController
 @RequestMapping("/api/role")

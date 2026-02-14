@@ -20,12 +20,7 @@ import java.util.stream.Collectors;
 import com.easyfarm.common.Constants;
 
 /**
- * <p>
- * 用户基础表 服务实现类
- * </p>
- *
- * @author luplume
- * @since 2025-11-07
+ * 用户服务实现类
  */
 @Service
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IUserService {
@@ -45,13 +40,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     @Autowired
     private IUserRoleService userRoleService;
 
-    /** 获取用户列表 */
     @Override
     public List<UserVo> getUsers(UserQueryReq userQueryReq) {
         return userMapper.selectUsers(userQueryReq);
     }
-    
-    /** 分页获取用户列表 */
+
     @Override
     public IPage<UserVo> getUsersByPage(UserQueryReq userQueryReq) {
         // 创建分页对象
@@ -60,13 +53,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         return userMapper.selectUsersByPage(page, userQueryReq);
     }
 
-    /** 根据ID获取用户信息 */
     @Override
     public UserVo getUserById(Integer id) {
         return userMapper.selectUserById(id);
     }
 
-    /** 新增用户 */
     @Override
     public boolean addUser(UserDto userDto) {
         // 创建User实体
@@ -142,6 +133,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         return result > 0;
     }
 
+    /**
+     * 转换UserDto为User实体
+     * @param userDto 用户信息
+     * @return User实体
+     */
     private User convertToUser(UserDto userDto) {
         User user = new User();
         user.setId(userDto.getId());
@@ -154,6 +150,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         return user;
     }
 
+    /**
+     * 智能更新角色和扩展信息
+     * @param userDto 用户信息
+     */
     private void intelligentlyUpdateRolesAndExtensions(UserDto userDto) {
         // 获取用户当前的角色ID列表
         List<Integer> currentRoleIds = getCurrentUserRoleIds(userDto.getId());
@@ -172,6 +172,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         handleRoleAdditions(rolesToAdd, userDto);
     }
 
+    /**
+     * 获取用户当前的角色ID列表
+     * @param userId 用户ID
+     * @return 角色ID列表
+     */
     private List<Integer> getCurrentUserRoleIds(Integer userId) {
         LambdaQueryWrapper<UserRole> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(UserRole::getUserId, userId)
@@ -182,18 +187,35 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 获取需要添加的角色ID列表
+     * @param current 当前角色ID列表
+     * @param selected 选择的角色ID列表
+     * @return 需要添加的角色ID列表
+     */
     private List<Integer> getRolesToAdd(List<Integer> current, List<Integer> selected) {
         return selected.stream()
                 .filter(roleId -> !current.contains(roleId))
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 获取需要删除的角色ID列表
+     * @param current 当前角色ID列表
+     * @param selected 选择的角色ID列表
+     * @return 需要删除的角色ID列表
+     */
     private List<Integer> getRolesToRemove(List<Integer> current, List<Integer> selected) {
         return current.stream()
                 .filter(roleId -> !selected.contains(roleId))
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 处理角色删除及相关扩展信息
+     * @param userId 用户ID
+     * @param rolesToRemove 需要删除的角色ID列表
+     */
     private void handleRoleRemovals(Integer userId, List<Integer> rolesToRemove) {
         if (rolesToRemove.isEmpty()) {
             return;
@@ -226,8 +248,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         }
     }
 
-    private void handleRoleAdditions(List<Integer> rolesToAdd,
-                                     UserDto userDto) {
+    /**
+     * 处理角色新增及相关扩展信息
+     * @param rolesToAdd 需要添加的角色ID列表
+     * @param userDto 用户信息
+     */
+    private void handleRoleAdditions(List<Integer> rolesToAdd, UserDto userDto) {
         if (rolesToAdd.isEmpty()) {
             return;
         }
@@ -247,6 +273,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         }
     }
 
+    /**
+     * 创建消费者记录
+     * @param userDto 用户信息
+     */
     private void createConsumer(UserDto userDto) {
         Consumer existingConsumer = consumerService.getOne(
                 new LambdaQueryWrapper<Consumer>().eq(Consumer::getUserId, userDto.getId())
@@ -268,6 +298,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         consumerService.save(consumer);
     }
 
+    /**
+     * 创建农户记录
+     * @param userDto 用户信息
+     */
     private void createFarmer(UserDto userDto) {
         // 检查是否已存在农户记录
         Farmer existingFarmer = farmerService.getOne(
@@ -286,6 +320,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         farmerService.save(farmer);
     }
 
+    /**
+     * 创建管理员记录
+     * @param roleId 角色ID
+     * @param userDto 用户信息
+     */
     private void createAdmin(Integer roleId, UserDto userDto) {
         // 检查是否已存在管理员记录
         Admin existingAdmin = adminService.getOne(
@@ -295,7 +334,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         if (existingAdmin != null) {
             return;
         }
-
 
         String phone = userDto.getPhone();
         String phoneSuffix = phone.substring(phone.length() - 4);
@@ -311,6 +349,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         adminService.save(admin);
     }
 
+    /**
+     * 创建用户角色关联
+     * @param userId 用户ID
+     * @param roleId 角色ID
+     */
     private void createUserRole(Integer userId, Integer roleId) {
         UserRole userRole = new UserRole();
         userRole.setUserId(userId);

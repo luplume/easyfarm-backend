@@ -8,12 +8,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import java.util.List;
 
 /**
- * <p>
- * 角色表 服务类
- * </p>
- *
- * @author luplume
- * @since 2025-11-07
+ * 角色服务接口
  */
 public interface IRoleService extends IService<Role> {
 
