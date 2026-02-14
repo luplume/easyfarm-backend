@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
  */
 @RestController
 @RequestMapping("/api/auth")
-@Tag(name = "认证管理", description = "登录、注册、刷新token等接口")
+@Tag(name = "认证管理", description = "登录认证相关的API")
 public class AuthController {
 
     @Autowired
