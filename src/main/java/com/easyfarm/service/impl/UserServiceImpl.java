@@ -239,7 +239,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
                 LambdaQueryWrapper<Farmer> farmerWrapper = new LambdaQueryWrapper<>();
                 farmerWrapper.eq(Farmer::getUserId, userId);
                 farmerService.remove(farmerWrapper);
-            } else if (Constants.ROLE_ADMIN_ID.equals(roleId)) {
+            } else if (Constants.ROLE_ADMIN_ID.equals(roleId) || Constants.ROLE_SUPER_ID.equals(roleId)) {
                 // 删除管理员记录
                 LambdaQueryWrapper<Admin> adminWrapper = new LambdaQueryWrapper<>();
                 adminWrapper.eq(Admin::getUserId, userId);
