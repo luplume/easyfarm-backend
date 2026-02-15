@@ -30,7 +30,7 @@ public class FarmerController {
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询农户列表", description = "分页查询农户列表接口")
-    public Result<?> list(@Valid FarmerQueryReq farmerQueryReq) {
+    public Result<?> page(@Valid FarmerQueryReq farmerQueryReq) {
         try {
             IPage<Farmer> result = farmerService.getFarmersByPage(farmerQueryReq);
             return Result.success(result);
@@ -44,7 +44,7 @@ public class FarmerController {
      * @param id 农户ID
      * @return 农户信息
      */
-    @GetMapping("/getById/{id}")
+    @GetMapping("/{id}")
     @Operation(summary = "根据ID查询农户信息", description = "根据ID查询农户详细信息接口")
     public Result<?> getById(@PathVariable Integer id) {
         try {

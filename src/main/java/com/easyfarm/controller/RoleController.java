@@ -71,7 +71,7 @@ public class RoleController {
      */
     @PostMapping("/add")
     @Operation(summary = "新增角色", description = "创建新的角色")
-    public Result<?> addRole(@Valid @RequestBody Role role) {
+    public Result<?> add(@Valid @RequestBody Role role) {
         boolean result = roleService.addRole(role);
         if (result) {
             return Result.success("角色新增成功");
@@ -86,7 +86,7 @@ public class RoleController {
      */
     @PutMapping("/update")
     @Operation(summary = "更新角色", description = "更新角色信息")
-    public Result<?> updateRole(@Valid @RequestBody Role role) {
+    public Result<?> update(@Valid @RequestBody Role role) {
         boolean result = roleService.updateRole(role);
         if (result) {
             return Result.success("角色更新成功");
@@ -99,9 +99,9 @@ public class RoleController {
      * @param id 角色ID
      * @return 删除结果
      */
-    @DeleteMapping("/{id}")
+    @DeleteMapping("/delete/{id}")
     @Operation(summary = "删除角色", description = "根据角色ID删除角色")
-    public Result<?> deleteRole(@PathVariable Integer id) {
+    public Result<?> delete(@PathVariable Integer id) {
         boolean result = roleService.deleteRole(id);
         if (result) {
             return Result.success("角色删除成功");

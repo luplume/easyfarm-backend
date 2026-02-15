@@ -55,7 +55,7 @@ public class UserController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据id查询用户信息", description = "根据id查询用户信息接口")
-    public Result<UserVo> getUserById(@PathVariable Integer id) {
+    public Result<UserVo> getById(@PathVariable Integer id) {
         UserVo user = userService.getUserById(id);
         return Result.success("查询成功", user);
     }
@@ -82,7 +82,7 @@ public class UserController {
      */
     @PutMapping("/update")
     @Operation(summary = "修改用户", description = "修改用户接口")
-    public Result<?> updateById(@Valid @RequestBody UserDto userDto) {
+    public Result<?> update(@Valid @RequestBody UserDto userDto) {
         boolean result = userService.updateUser(userDto);
         if (result) {
             return Result.success("用户信息修改成功");
@@ -95,7 +95,7 @@ public class UserController {
      * @param id 用户id
      * @return 删除结果
      */
-    @DeleteMapping("/{id}")
+    @DeleteMapping("/delete/{id}")
     @Operation(summary = "删除用户", description = "删除用户接口")
     public Result<?> delete(@PathVariable Integer id) {
         boolean result = userService.deleteUser(id);

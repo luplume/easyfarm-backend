@@ -56,7 +56,7 @@ public class AdminController {
      */
     @GetMapping("/{id}")
     @Operation(summary = "根据id查询管理员信息", description = "根据id查询管理员信息接口")
-    public Result<Admin> getAdminById(@PathVariable Integer id) {
+    public Result<Admin> getById(@PathVariable Integer id) {
         Admin admin = adminService.getById(id);
         return Result.success("查询成功", admin);
     }
@@ -96,7 +96,7 @@ public class AdminController {
      * @param id 管理员id
      * @return 删除结果
      */
-    @DeleteMapping("/{id}")
+    @DeleteMapping("/delete/{id}")
     @Operation(summary = "删除管理员", description = "删除管理员接口")
     public Result<?> delete(@PathVariable Integer id) {
         boolean result = adminService.removeById(id);
