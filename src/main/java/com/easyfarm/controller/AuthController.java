@@ -136,9 +136,9 @@ public class AuthController {
                     }
                 }
             }
-            return Result.fail(201, "用户信息获取失败");
+            return Result.fail(401, "用户信息无效，请重新登录");
         } catch (Exception e) {
-            return Result.fail(201, "token无效或已过期");
+            return Result.fail(401, "token无效或已过期");
         }
     }
 
