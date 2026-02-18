@@ -78,20 +78,15 @@ public class Product implements Serializable {
     private Integer categoryId;
 
     /**
-     * 创建时间
-     */
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
-    private LocalDateTime createdTime;
-
-    /**
      * 状态（0-下架，1-上架）
      */
     private Integer status;
 
     /**
-     * 是否删除：0-否，1-是
+     * 创建时间
      */
-    private Integer isDeleted;
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    private LocalDateTime createdTime;
 
     /**
      * 更新时间
@@ -99,5 +94,8 @@ public class Product implements Serializable {
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime updatedTime;
 
-
+    /**
+     * 是否删除：0-否，1-是
+     */
+    private Integer isDeleted;
 }

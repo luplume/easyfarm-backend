@@ -2,4 +2,69 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.easyfarm.mapper.ProductMapper">
 
+    <resultMap id="ProductVOResultMap" type="com.easyfarm.entity.vo.ProductVO">
+        <id column="id" property="id"/>
+        <result column="product_name" property="productName"/>
+        <result column="price" property="price"/>
+        <result column="stock" property="stock"/>
+        <result column="cover_image" property="coverImage"/>
+        <result column="slider_images" property="sliderImages"/>
+        <result column="description" property="description"/>
+        <result column="farmer_id" property="farmerId"/>
+        <result column="farmer_name" property="farmerName"/>
+        <result column="shop_id" property="shopId"/>
+        <result column="shop_name" property="shopName"/>
+        <result column="category_id" property="categoryId"/>
+        <result column="category_name" property="categoryName"/>
+        <result column="status" property="status"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <select id="selectProductPage" resultMap="ProductVOResultMap">
+        SELECT
+            p.id,
+            p.product_name,
+            p.price,
+            p.stock,
+            p.cover_image,
+            p.slider_images,
+            p.description,
+            p.farmer_id,
+            IFNULL(f.real_name, f.farm_name) AS farmer_name,
+            p.shop_id,
+            s.shop_name,
+            p.category_id,
+            c.category_name,
+            p.status,
+            p.created_time,
+            p.updated_time
+        FROM product p
+        LEFT JOIN farmer f ON p.farmer_id = f.id
+        LEFT JOIN shop s ON p.shop_id = s.id
+        LEFT JOIN product_category c ON p.category_id = c.id
+        <where>
+            p.is_deleted = 0
+            <if test="queryReq.productName != null and queryReq.productName != ''">
+                AND p.product_name LIKE CONCAT('%', #{queryReq.productName}, '%')
+            </if>
+            <if test="queryReq.farmerId != null">
+                AND p.farmer_id = #{queryReq.farmerId}
+            </if>
+            <if test="queryReq.shopId != null">
+                AND p.shop_id = #{queryReq.shopId}
+            </if>
+            <if test="queryReq.categoryIds != null and queryReq.categoryIds.size() > 0">
+                AND p.category_id IN
+                <foreach collection="queryReq.categoryIds" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="queryReq.status != null">
+                AND p.status = #{queryReq.status}
+            </if>
+        </where>
+        ORDER BY p.created_time DESC
+    </select>
+
 </mapper>

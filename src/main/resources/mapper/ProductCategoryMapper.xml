@@ -2,4 +2,36 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.easyfarm.mapper.ProductCategoryMapper">
 
+    <resultMap id="CategoryVOResultMap" type="com.easyfarm.entity.vo.ProductCategoryVO">
+        <id column="id" property="id"/>
+        <result column="category_name" property="categoryName"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="parent_name" property="parentName"/>
+        <result column="sort" property="sort"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <select id="selectCategoryPage" resultMap="CategoryVOResultMap">
+        SELECT
+            c.id,
+            c.category_name,
+            c.parent_id,
+            IFNULL(p.category_name, '/') AS parent_name,
+            c.sort,
+            c.created_time,
+            c.updated_time
+        FROM product_category c
+        LEFT JOIN product_category p ON c.parent_id = p.id
+        <where>
+            <if test="queryReq.categoryName != null and queryReq.categoryName != ''">
+                AND c.category_name LIKE CONCAT('%', #{queryReq.categoryName}, '%')
+            </if>
+            <if test="queryReq.parentName != null and queryReq.parentName != ''">
+                AND p.category_name LIKE CONCAT('%', #{queryReq.parentName}, '%')
+            </if>
+        </where>
+        ORDER BY c.sort ASC, c.created_time DESC
+    </select>
+
 </mapper>

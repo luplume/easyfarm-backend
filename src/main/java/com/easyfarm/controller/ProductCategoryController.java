@@ -1,6 +1,8 @@
 package com.easyfarm.controller;
 
 import com.easyfarm.entity.ProductCategory;
+import com.easyfarm.entity.vo.ProductCategoryTreeVO;
+import com.easyfarm.entity.vo.ProductCategoryVO;
 import com.easyfarm.service.IProductCategoryService;
 import com.easyfarm.common.Result;
 import com.easyfarm.common.BusinessException;
@@ -9,11 +11,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.easyfarm.entity.dto.ProductCategoryQueryReq;
 import jakarta.validation.Valid;
-import org.springframework.util.StringUtils;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/product-category")
@@ -27,14 +28,19 @@ public class ProductCategoryController {
     @Operation(summary = "分页查询商品分类列表", description = "分页查询商品分类列表接口")
     public Result<?> page(@Valid ProductCategoryQueryReq productCategoryQueryReq) {
         try {
-            Page<ProductCategory> page = new Page<>(productCategoryQueryReq.getCurrent(), productCategoryQueryReq.getSize());
-            LambdaQueryWrapper<ProductCategory> queryWrapper = new LambdaQueryWrapper<>();
-            queryWrapper.like(StringUtils.hasText(productCategoryQueryReq.getCategoryName()), ProductCategory::getCategoryName, productCategoryQueryReq.getCategoryName())
-                    .eq(productCategoryQueryReq.getParentId() != null, ProductCategory::getParentId, productCategoryQueryReq.getParentId())
-                    .orderByAsc(ProductCategory::getSort)
-                    .orderByDesc(ProductCategory::getCreatedTime);
-            IPage<ProductCategory> result = productCategoryService.page(page, queryWrapper);
+            IPage<ProductCategoryVO> result = productCategoryService.getCategoryPage(productCategoryQueryReq);
             return Result.success(result);
+        } catch (BusinessException e) {
+            return Result.fail(e.getCode(), e.getMessage());
+        }
+    }
+
+    @GetMapping("/tree")
+    @Operation(summary = "获取商品分类树形结构", description = "获取商品分类树形结构接口")
+    public Result<?> tree() {
+        try {
+            List<ProductCategoryTreeVO> tree = productCategoryService.getCategoryTree();
+            return Result.success(tree);
         } catch (BusinessException e) {
             return Result.fail(e.getCode(), e.getMessage());
         }
@@ -58,7 +64,7 @@ public class ProductCategoryController {
     @Operation(summary = "新增商品分类", description = "新增商品分类信息接口")
     public Result<?> add(@RequestBody ProductCategory productCategory) {
         try {
-            boolean success = productCategoryService.save(productCategory);
+            boolean success = productCategoryService.addCategory(productCategory);
             if (success) {
                 return Result.success("新增成功");
             }
@@ -72,7 +78,7 @@ public class ProductCategoryController {
     @Operation(summary = "更新商品分类信息", description = "更新商品分类信息接口")
     public Result<?> update(@RequestBody ProductCategory productCategory) {
         try {
-            boolean success = productCategoryService.updateById(productCategory);
+            boolean success = productCategoryService.updateCategory(productCategory);
             if (success) {
                 return Result.success("更新成功");
             }
@@ -86,7 +92,7 @@ public class ProductCategoryController {
     @Operation(summary = "删除商品分类", description = "删除商品分类信息接口")
     public Result<?> delete(@PathVariable Integer id) {
         try {
-            boolean success = productCategoryService.removeById(id);
+            boolean success = productCategoryService.deleteCategory(id);
             if (success) {
                 return Result.success("删除成功");
             }
