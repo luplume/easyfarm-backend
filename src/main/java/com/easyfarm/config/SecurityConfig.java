@@ -58,12 +58,11 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             // 配置授权规则
             .authorizeHttpRequests(authorize -> authorize
-                // 允许访问的接口
                 .requestMatchers("/api/**").permitAll()
+                .requestMatchers("/uploads/**").permitAll()
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-resources/**").permitAll()
                 .requestMatchers("/doc.html", "/webjars/**").permitAll()
                 .requestMatchers("/error").permitAll()
-                // 其他接口需要认证
                 .anyRequest().authenticated()
             );
 
