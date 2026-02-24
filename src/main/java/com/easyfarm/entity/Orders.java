@@ -53,7 +53,7 @@ public class Orders implements Serializable {
     private BigDecimal totalAmount;
 
     /**
-     * 订单状态：0-待支付，1-已支付，2-已发货，3-已完成，4-已取消，5-已退款
+     * 订单状态：0-待支付，1-待发货，2-已发货，3-已完成，4-已取消，5-已退款
      */
     private Integer status;
 

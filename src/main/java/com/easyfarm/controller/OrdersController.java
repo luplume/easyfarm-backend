@@ -9,11 +9,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.easyfarm.entity.dto.OrdersQueryReq;
+import com.easyfarm.entity.vo.OrderDetailVO;
+import com.easyfarm.entity.vo.OrdersVO;
 import jakarta.validation.Valid;
-import org.springframework.util.StringUtils;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/orders")
@@ -27,13 +28,7 @@ public class OrdersController {
     @Operation(summary = "分页查询订单列表", description = "分页查询订单列表接口")
     public Result<?> page(@Valid OrdersQueryReq ordersQueryReq) {
         try {
-            Page<Orders> page = new Page<>(ordersQueryReq.getCurrent(), ordersQueryReq.getSize());
-            LambdaQueryWrapper<Orders> queryWrapper = new LambdaQueryWrapper<>();
-            queryWrapper.eq(StringUtils.hasText(ordersQueryReq.getOrderNo()), Orders::getOrderNo, ordersQueryReq.getOrderNo())
-                    .eq(ordersQueryReq.getConsumerId() != null, Orders::getConsumerId, ordersQueryReq.getConsumerId())
-                    .eq(ordersQueryReq.getStatus() != null, Orders::getStatus, ordersQueryReq.getStatus())
-                    .orderByDesc(Orders::getCreatedTime);
-            IPage<Orders> result = ordersService.page(page, queryWrapper);
+            IPage<OrdersVO> result = ordersService.getOrdersPage(ordersQueryReq);
             return Result.success(result);
         } catch (BusinessException e) {
             return Result.fail(e.getCode(), e.getMessage());
@@ -44,11 +39,22 @@ public class OrdersController {
     @Operation(summary = "根据ID查询订单信息", description = "根据ID查询订单详细信息接口")
     public Result<?> getById(@PathVariable Integer id) {
         try {
-            Orders orders = ordersService.getById(id);
-            if (orders != null) {
-                return Result.success(orders);
+            OrdersVO ordersVO = ordersService.getOrderDetailById(id);
+            if (ordersVO != null) {
+                return Result.success(ordersVO);
             }
             return Result.fail(201, "订单不存在");
+        } catch (BusinessException e) {
+            return Result.fail(e.getCode(), e.getMessage());
+        }
+    }
+
+    @GetMapping("/{id}/details")
+    @Operation(summary = "查询订单明细", description = "根据订单ID查询订单明细列表接口")
+    public Result<?> getOrderDetails(@PathVariable Integer id) {
+        try {
+            List<OrderDetailVO> details = ordersService.getOrderDetailsByOrderId(id);
+            return Result.success(details);
         } catch (BusinessException e) {
             return Result.fail(e.getCode(), e.getMessage());
         }
