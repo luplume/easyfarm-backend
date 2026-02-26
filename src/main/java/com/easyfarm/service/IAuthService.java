@@ -44,6 +44,14 @@ public interface IAuthService {
     boolean logout(String token) throws BusinessException;
 
     /**
+     * 获取当前用户信息
+     * @param token 认证token
+     * @return 用户信息（包含角色）
+     * @throws BusinessException 业务异常
+     */
+    Object getCurrentUserInfo(String token) throws BusinessException;
+
+    /**
      * 修改当前用户信息
      * @param token 认证token
      * @param user 用户信息

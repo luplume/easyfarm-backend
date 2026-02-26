@@ -8,8 +8,6 @@ import com.easyfarm.common.Result;
 import com.easyfarm.common.BusinessException;
 import com.easyfarm.entity.User;
 import com.easyfarm.entity.dto.UserUpdatePasswordReq;
-import com.easyfarm.service.IUserService;
-import com.easyfarm.utils.JwtUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -26,12 +24,6 @@ public class AuthController {
 
     @Autowired
     private IAuthService authService;
-
-    @Autowired
-    private JwtUtils jwtUtils;
-
-    @Autowired
-    private IUserService userService;
 
     /**
      * 用户登录
@@ -124,21 +116,10 @@ public class AuthController {
             authorization = authorization.substring(7);
         }
         try {
-            // 验证token
-            if (jwtUtils.validateToken(authorization)) {
-                // 从token中获取用户ID
-                Integer userId = (Integer) jwtUtils.getClaimFromToken(authorization, "userId");
-                if (userId != null) {
-                    // 查询用户信息
-                    User user = userService.getById(userId);
-                    if (user != null) {
-                        return Result.success(user);
-                    }
-                }
-            }
-            return Result.fail(401, "用户信息无效，请重新登录");
-        } catch (Exception e) {
-            return Result.fail(401, "token无效或已过期");
+            Object userInfo = authService.getCurrentUserInfo(authorization);
+            return Result.success(userInfo);
+        } catch (BusinessException e) {
+            return Result.fail(e.getCode(), e.getMessage());
         }
     }
 

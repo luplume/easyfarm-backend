@@ -269,6 +269,33 @@ public class AuthServiceImpl implements IAuthService {
     }
 
     @Override
+    public Object getCurrentUserInfo(String token) throws BusinessException {
+        // 验证token
+        if (!jwtUtils.validateToken(token)) {
+            throw new BusinessException(201, "token无效或已过期");
+        }
+
+        // 检查token是否在黑名单中
+        if (isTokenInBlacklist(token)) {
+            throw new BusinessException(201, "token已被注销");
+        }
+
+        // 从token中获取用户ID
+        Integer userId = (Integer) jwtUtils.getClaimFromToken(token, "userId");
+        if (userId == null) {
+            throw new BusinessException(201, "token中无用户ID信息");
+        }
+
+        // 查询用户信息（包含角色）
+        var userVo = userService.getUserById(userId);
+        if (userVo == null) {
+            throw new BusinessException(201, "用户不存在");
+        }
+
+        return userVo;
+    }
+
+    @Override
     public boolean updateCurrentUser(String token, User user) throws BusinessException {
         // 验证token
         if (!jwtUtils.validateToken(token)) {
