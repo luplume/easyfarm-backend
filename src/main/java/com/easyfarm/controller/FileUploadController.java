@@ -41,9 +41,10 @@ public class FileUploadController {
     @Operation(summary = "图片上传")
     @PostMapping("/image")
     public Result<Map<String, String>> uploadImage(
-            @Parameter(description = "上传的图片") @RequestParam("file") MultipartFile file) {
+            @Parameter(description = "上传的图片") @RequestParam("file") MultipartFile file,
+            @Parameter(description = "存储目录") @RequestParam(value = "directory", defaultValue = "images") String directory) {
         
-        String fileUrl = fileStorageService.uploadFile(file, "images");
+        String fileUrl = fileStorageService.uploadFile(file, directory);
         
         Map<String, String> result = new HashMap<>();
         result.put("url", fileUrl);
