@@ -12,7 +12,10 @@ public class ShopQueryReq extends PageDto<Shop> {
     @Schema(description = "店铺名称")
     private String shopName;
 
-    @Schema(description = "关联农户表ID")
-    private Integer farmerId;
+    @Schema(description = "农户名称")
+    private String farmerName;
+
+    @Schema(description = "店铺状态")
+    private Integer status;
 
 }

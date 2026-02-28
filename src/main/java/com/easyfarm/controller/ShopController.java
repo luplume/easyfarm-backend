@@ -1,19 +1,17 @@
 package com.easyfarm.controller;
 
-import com.easyfarm.entity.Shop;
+import com.easyfarm.entity.vo.ShopVO;
 import com.easyfarm.service.IShopService;
 import com.easyfarm.common.Result;
 import com.easyfarm.common.BusinessException;
+import com.easyfarm.utils.JwtUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
-import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.easyfarm.entity.dto.ShopQueryReq;
+import com.easyfarm.entity.Shop;
 import jakarta.validation.Valid;
-import org.springframework.util.StringUtils;
 
 @RestController
 @RequestMapping("/api/shop")
@@ -23,17 +21,14 @@ public class ShopController {
     @Autowired
     private IShopService shopService;
 
+    @Autowired
+    private JwtUtils jwtUtils;
+
     @GetMapping("/page")
     @Operation(summary = "分页查询店铺列表", description = "分页查询店铺列表接口")
     public Result<?> page(@Valid ShopQueryReq shopQueryReq) {
         try {
-            Page<Shop> page = new Page<>(shopQueryReq.getCurrent(), shopQueryReq.getSize());
-            LambdaQueryWrapper<Shop> queryWrapper = new LambdaQueryWrapper<>();
-            queryWrapper.like(StringUtils.hasText(shopQueryReq.getShopName()), Shop::getShopName, shopQueryReq.getShopName())
-                    .eq(shopQueryReq.getFarmerId() != null, Shop::getFarmerId, shopQueryReq.getFarmerId())
-                    .orderByDesc(Shop::getCreatedTime);
-            IPage<Shop> result = shopService.page(page, queryWrapper);
-            return Result.success(result);
+            return Result.success(shopService.getShopPage(shopQueryReq));
         } catch (BusinessException e) {
             return Result.fail(e.getCode(), e.getMessage());
         }
@@ -43,11 +38,29 @@ public class ShopController {
     @Operation(summary = "根据ID查询店铺信息", description = "根据ID查询店铺详细信息接口")
     public Result<?> getById(@PathVariable Integer id) {
         try {
-            Shop shop = shopService.getById(id);
+            ShopVO shop = shopService.getShopById(id);
             if (shop != null) {
                 return Result.success(shop);
             }
             return Result.fail(201, "店铺不存在");
+        } catch (BusinessException e) {
+            return Result.fail(e.getCode(), e.getMessage());
+        }
+    }
+
+    @GetMapping("/my-shop")
+    @Operation(summary = "获取当前用户的店铺信息", description = "获取当前登录用户的店铺信息")
+    public Result<?> getMyShop(@RequestHeader("Authorization") String authorization) {
+        try {
+            String token = authorization.replace("Bearer ", "");
+            if (!jwtUtils.validateToken(token)) {
+                return Result.fail(401, "token无效或已过期");
+            }
+            Integer userId = (Integer) jwtUtils.getClaimFromToken(token, "userId");
+            if (userId == null) {
+                return Result.fail(401, "token中无用户ID信息");
+            }
+            return Result.success(shopService.getMyShop(userId));
         } catch (BusinessException e) {
             return Result.fail(e.getCode(), e.getMessage());
         }
@@ -68,7 +81,7 @@ public class ShopController {
     }
 
     @PutMapping("/update")
-    @Operation(summary = "更新店铺信息", description = "更新店铺信息接口")
+    @Operation(summary = "更新店铺", description = "更新店铺信息接口")
     public Result<?> update(@RequestBody Shop shop) {
         try {
             boolean success = shopService.updateById(shop);
