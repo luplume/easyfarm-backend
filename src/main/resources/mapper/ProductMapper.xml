@@ -4,6 +4,7 @@
 
     <resultMap id="ProductVOResultMap" type="com.easyfarm.entity.vo.ProductVO">
         <id column="id" property="id"/>
+        <result column="product_code" property="productCode"/>
         <result column="product_name" property="productName"/>
         <result column="price" property="price"/>
         <result column="stock" property="stock"/>
@@ -24,6 +25,7 @@
     <select id="selectProductPage" resultMap="ProductVOResultMap">
         SELECT
             p.id,
+            p.product_code,
             p.product_name,
             p.price,
             p.stock,
@@ -45,6 +47,9 @@
         LEFT JOIN product_category c ON p.category_id = c.id
         <where>
             p.is_deleted = 0
+            <if test="queryReq.productCode != null and queryReq.productCode != ''">
+                AND p.product_code LIKE CONCAT('%', #{queryReq.productCode}, '%')
+            </if>
             <if test="queryReq.productName != null and queryReq.productName != ''">
                 AND p.product_name LIKE CONCAT('%', #{queryReq.productName}, '%')
             </if>
@@ -65,6 +70,13 @@
             </if>
         </where>
         ORDER BY p.created_time DESC
+    </select>
+
+    <select id="selectMaxProductCodeByPrefix" resultType="java.lang.String">
+        SELECT MAX(product_code)
+        FROM product
+        WHERE product_code LIKE CONCAT(#{prefix}, '%')
+        AND is_deleted = 0
     </select>
 
 </mapper>

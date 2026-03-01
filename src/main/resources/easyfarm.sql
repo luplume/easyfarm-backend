@@ -163,6 +163,7 @@ CREATE TABLE `order_detail`  (
 DROP TABLE IF EXISTS `product`;
 CREATE TABLE `product`  (
   `id` int NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `product_code` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '商品编码',
   `product_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '商品名称',
   `price` decimal(10, 2) NOT NULL COMMENT '单价',
   `stock` int NOT NULL DEFAULT 0 COMMENT '库存数量',

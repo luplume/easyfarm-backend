@@ -26,4 +26,7 @@ public class Constants {
     public static final Integer FARMER_AUTH_STATUS_APPROVED = 2; // 已认证
     public static final Integer FARMER_AUTH_STATUS_FAILED = 3; // 认证失败
 
+    /** 产品编号常量 */
+    public static final String PRODUCT_CODE_PREFIX = "PROD";
+
 }

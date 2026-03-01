@@ -17,6 +17,9 @@ public class ProductVO implements Serializable {
     @Schema(description = "商品ID")
     private Integer id;
 
+    @Schema(description = "商品编码")
+    private String productCode;
+
     @Schema(description = "商品名称")
     private String productName;
 

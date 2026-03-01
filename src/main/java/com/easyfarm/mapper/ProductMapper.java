@@ -23,4 +23,6 @@ public interface ProductMapper extends BaseMapper<Product> {
             IPage<ProductVO> page,
             @Param("queryReq") ProductQueryReq queryReq
     );
+
+    String selectMaxProductCodeByPrefix(@Param("prefix") String prefix);
 }

@@ -15,6 +15,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -128,22 +129,71 @@ public class ProductCategoryServiceImpl extends ServiceImpl<ProductCategoryMappe
         if (categoryId == null) {
             return result;
         }
+        
+        // 一次查询全部分类，构建父子关系映射
+        List<ProductCategory> allCategories = this.list();
+        Map<Integer, List<Integer>> parentChildrenMap = new HashMap<>();
+        for (ProductCategory category : allCategories) {
+            Integer parentId = category.getParentId();
+            if (parentId != null && parentId != 0) {
+                parentChildrenMap.computeIfAbsent(parentId, k -> new ArrayList<>()).add(category.getId());
+            }
+        }
+        
         result.add(categoryId);
-        collectChildCategoryIds(categoryId, result);
+        collectChildCategoryIdsFromMap(categoryId, parentChildrenMap, result);
         return result;
     }
 
     /**
-     * 递归获取子分类的ID列表
+     * 批量获取指定分类及其所有子分类的ID列表
+     * 一次查询全部分类，在内存中递归构建，避免多层递归查询数据库
+     * @param categoryIds 分类ID列表
+     * @return 分类ID及其子分类ID列表的映射
+     */
+    @Override
+    public Map<Integer, List<Integer>> batchGetCategoryIdsWithChildren(List<Integer> categoryIds) {
+        Map<Integer, List<Integer>> result = new HashMap<>();
+        if (categoryIds == null || categoryIds.isEmpty()) {
+            return result;
+        }
+        
+        // 一次查询全部分类，构建父子关系映射
+        List<ProductCategory> allCategories = this.list();
+        Map<Integer, List<Integer>> parentChildrenMap = new HashMap<>();
+        for (ProductCategory category : allCategories) {
+            Integer parentId = category.getParentId();
+            if (parentId != null && parentId != 0) {
+                parentChildrenMap.computeIfAbsent(parentId, k -> new ArrayList<>()).add(category.getId());
+            }
+        }
+        
+        // 为每个分类ID递归收集子分类
+        for (Integer categoryId : categoryIds) {
+            if (categoryId != null) {
+                List<Integer> ids = new ArrayList<>();
+                ids.add(categoryId);
+                collectChildCategoryIdsFromMap(categoryId, parentChildrenMap, ids);
+                result.put(categoryId, ids);
+            }
+        }
+        
+        return result;
+    }
+
+    /**
+     * 从内存映射中递归获取子分类ID列表
      * @param parentId 父分类ID
+     * @param parentChildrenMap 父子关系映射
      * @param result 结果列表
      */
-    private void collectChildCategoryIds(Integer parentId, List<Integer> result) {
-        List<ProductCategory> children = this.list(new LambdaQueryWrapper<ProductCategory>()
-                .eq(ProductCategory::getParentId, parentId));
-        for (ProductCategory child : children) {
-            result.add(child.getId());
-            collectChildCategoryIds(child.getId(), result);
+    private void collectChildCategoryIdsFromMap(Integer parentId, Map<Integer, List<Integer>> parentChildrenMap, List<Integer> result) {
+        List<Integer> children = parentChildrenMap.get(parentId);
+        if (children != null) {
+            for (Integer childId : children) {
+                result.add(childId);
+                collectChildCategoryIdsFromMap(childId, parentChildrenMap, result);
+            }
         }
     }
 
@@ -182,5 +232,30 @@ public class ProductCategoryServiceImpl extends ServiceImpl<ProductCategoryMappe
         }
 
         return String.join(" / ", pathNames);
+    }
+
+    /**
+     * 批量构建分类完整路径
+     * 一次查询全部分类，在内存中批量构建路径，避免N+1查询
+     * @param categoryIds 分类ID列表
+     * @return 分类ID与路径的映射
+     */
+    @Override
+    public Map<Integer, String> batchBuildCategoryPath(List<Integer> categoryIds) {
+        Map<Integer, String> result = new HashMap<>();
+        if (categoryIds == null || categoryIds.isEmpty()) {
+            return result;
+        }
+        
+        Map<Integer, ProductCategory> categoryMap = this.list().stream()
+                .collect(Collectors.toMap(ProductCategory::getId, c -> c));
+        
+        for (Integer categoryId : categoryIds) {
+            if (categoryId != null && categoryId != 0) {
+                result.put(categoryId, buildCategoryPathInternal(categoryId, categoryMap));
+            }
+        }
+        
+        return result;
     }
 }

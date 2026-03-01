@@ -11,6 +11,9 @@ import java.util.List;
 @Data
 public class ProductQueryReq extends PageDto<Product> {
 
+    @Schema(description = "商品编码")
+    private String productCode;
+
     @Schema(description = "商品名称")
     private String productName;
 

@@ -33,6 +33,11 @@ public class Product implements Serializable {
     private Integer id;
 
     /**
+     * 商品编码
+     */
+    private String productCode;
+
+    /**
      * 商品名称
      */
     private String productName;

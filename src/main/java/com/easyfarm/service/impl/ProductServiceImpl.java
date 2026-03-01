@@ -1,18 +1,30 @@
 package com.easyfarm.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.easyfarm.common.Constants;
+import com.easyfarm.entity.Farmer;
 import com.easyfarm.entity.Product;
+import com.easyfarm.entity.UserRole;
 import com.easyfarm.entity.dto.ProductQueryReq;
 import com.easyfarm.entity.vo.ProductVO;
 import com.easyfarm.mapper.ProductMapper;
+import com.easyfarm.service.IFarmerService;
 import com.easyfarm.service.IProductCategoryService;
 import com.easyfarm.service.IProductService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.easyfarm.service.IShopService;
+import com.easyfarm.service.IUserRoleService;
+import com.easyfarm.utils.ProductCodeGenerator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 商品服务实现类
@@ -23,21 +35,142 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
     @Autowired
     private IProductCategoryService categoryService;
 
+    @Autowired
+    private IUserRoleService userRoleService;
+
+    @Autowired
+    private IFarmerService farmerService;
+
+    @Autowired
+    private IShopService shopService;
+
     @Override
-    public IPage<ProductVO> getProductPage(ProductQueryReq queryReq) {
+    public IPage<ProductVO> getProductPage(ProductQueryReq queryReq, Integer userId) {
         Page<ProductVO> page = new Page<>(queryReq.getCurrent(), queryReq.getSize());
         
+        // 获取分类ID及其子分类ID，一次查询全部分类后在内存中构建
         if (queryReq.getCategoryId() != null) {
             List<Integer> categoryIds = categoryService.getCategoryIdsWithChildren(queryReq.getCategoryId());
             queryReq.setCategoryIds(categoryIds);
         }
         
+        // 权限判断，根据用户角色设置查询条件
+        Integer farmerId = resolveFarmerIdByPermission(userId);
+        if (farmerId != null) {
+            queryReq.setFarmerId(farmerId);
+        }
+        
         IPage<ProductVO> result = baseMapper.selectProductPage(page, queryReq);
         
+        // 批量构建分类路径
+        List<Integer> categoryIds = result.getRecords().stream()
+                .map(ProductVO::getCategoryId)
+                .distinct()
+                .collect(Collectors.toList());
+        Map<Integer, String> categoryPathMap = categoryService.batchBuildCategoryPath(categoryIds);
         for (ProductVO vo : result.getRecords()) {
-            vo.setCategoryPath(categoryService.buildCategoryPath(vo.getCategoryId()));
+            vo.setCategoryPath(categoryPathMap.get(vo.getCategoryId()));
         }
         
         return result;
+    }
+
+    /**
+     * 根据用户权限解析农户ID
+     * 管理员可查看所有商品，农户只能查看自己的商品，其他用户无权查看
+     * @param userId 用户ID
+     * @return 农户ID（null表示可查看所有，-1表示无权查看）
+     */
+    private Integer resolveFarmerIdByPermission(Integer userId) {
+        if (userId == null) {
+            return -1;
+        }
+        
+        List<Integer> roleIds = getUserRoleIds(userId);
+        
+        // 管理员可查看所有商品
+        if (roleIds.contains(Constants.ROLE_SUPER_ID) || roleIds.contains(Constants.ROLE_ADMIN_ID)) {
+            return null;
+        }
+        
+        // 农户只能查看自己的商品
+        if (roleIds.contains(Constants.ROLE_FARMER_ID)) {
+            Integer farmerId = getFarmerIdByUserId(userId);
+            return farmerId != null ? farmerId : -1;
+        }
+        
+        // 其他用户无权查看
+        return -1;
+    }
+
+    /**
+     * 根据用户ID获取角色ID列表
+     * @param userId 用户ID
+     * @return 角色ID列表
+     */
+    private List<Integer> getUserRoleIds(Integer userId) {
+        LambdaQueryWrapper<UserRole> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(UserRole::getUserId, userId)
+               .select(UserRole::getRoleId);
+        return userRoleService.list(wrapper)
+                .stream()
+                .map(UserRole::getRoleId)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * 根据用户ID获取农户ID
+     * @param userId 用户ID
+     * @return 农户ID，不存在则返回null
+     */
+    private Integer getFarmerIdByUserId(Integer userId) {
+        LambdaQueryWrapper<Farmer> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Farmer::getUserId, userId)
+               .select(Farmer::getId);
+        Farmer farmer = farmerService.getOne(wrapper);
+        return farmer != null ? farmer.getId() : null;
+    }
+
+    @Override
+    public boolean addProduct(Product product, Integer userId) {
+        String productCode = generateProductCode();
+        product.setProductCode(productCode);
+        
+        if (userId != null) {
+            Integer farmerId = getFarmerIdByUserId(userId);
+            if (farmerId != null) {
+                product.setFarmerId(farmerId);
+                Integer shopId = getShopIdByFarmerId(farmerId);
+                if (shopId != null) {
+                    product.setShopId(shopId);
+                }
+            }
+        }
+        
+        return save(product);
+    }
+
+    /**
+     * 根据农户ID获取店铺ID
+     * @param farmerId 农户ID
+     * @return 店铺ID，不存在则返回null
+     */
+    private Integer getShopIdByFarmerId(Integer farmerId) {
+        LambdaQueryWrapper<com.easyfarm.entity.Shop> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(com.easyfarm.entity.Shop::getFarmerId, farmerId)
+               .select(com.easyfarm.entity.Shop::getId);
+        com.easyfarm.entity.Shop shop = shopService.getOne(wrapper);
+        return shop != null ? shop.getId() : null;
+    }
+
+    /**
+     * 生成产品编号
+     * 格式：前缀 + 年月日 + 4位序号
+     * @return 产品编号
+     */
+    private String generateProductCode() {
+        String prefix = Constants.PRODUCT_CODE_PREFIX + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        String maxCode = baseMapper.selectMaxProductCodeByPrefix(prefix);
+        return ProductCodeGenerator.generate(maxCode);
     }
 }
