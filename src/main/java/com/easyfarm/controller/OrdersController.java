@@ -101,4 +101,48 @@ public class OrdersController {
             return Result.fail(e.getCode(), e.getMessage());
         }
     }
+
+    @PutMapping("/{id}/cancel")
+    @Operation(summary = "取消订单", description = "取消订单接口")
+    public Result<?> cancelOrder(@PathVariable Integer id) {
+        try {
+            ordersService.cancelOrder(id);
+            return Result.success("订单已取消");
+        } catch (BusinessException e) {
+            return Result.fail(e.getCode(), e.getMessage());
+        }
+    }
+
+    @PutMapping("/{id}/ship")
+    @Operation(summary = "发货", description = "订单发货接口")
+    public Result<?> shipOrder(@PathVariable Integer id) {
+        try {
+            ordersService.shipOrder(id);
+            return Result.success("发货成功");
+        } catch (BusinessException e) {
+            return Result.fail(e.getCode(), e.getMessage());
+        }
+    }
+
+    @PutMapping("/{id}/cancel-ship")
+    @Operation(summary = "取消发货", description = "取消发货接口")
+    public Result<?> cancelShip(@PathVariable Integer id) {
+        try {
+            ordersService.cancelShip(id);
+            return Result.success("已取消发货");
+        } catch (BusinessException e) {
+            return Result.fail(e.getCode(), e.getMessage());
+        }
+    }
+
+    @PutMapping("/{id}/confirm")
+    @Operation(summary = "确认收货", description = "确认收货接口")
+    public Result<?> confirmReceive(@PathVariable Integer id) {
+        try {
+            ordersService.confirmReceive(id);
+            return Result.success("已确认收货");
+        } catch (BusinessException e) {
+            return Result.fail(e.getCode(), e.getMessage());
+        }
+    }
 }

@@ -29,4 +29,12 @@ public class Constants {
     /** 产品编号常量 */
     public static final String PRODUCT_CODE_PREFIX = "PROD";
 
+    /** 订单状态常量 */
+    public static final Integer ORDER_STATUS_PENDING_PAYMENT = 0; // 待支付
+    public static final Integer ORDER_STATUS_PENDING_SHIP = 1; // 待发货
+    public static final Integer ORDER_STATUS_SHIPPED = 2; // 已发货
+    public static final Integer ORDER_STATUS_COMPLETED = 3; // 已完成
+    public static final Integer ORDER_STATUS_CANCELLED = 4; // 已取消
+    public static final Integer ORDER_STATUS_REFUNDED = 5; // 已退款
+
 }
