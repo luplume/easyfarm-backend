@@ -137,14 +137,14 @@ public class FarmerController {
     /**
      * 审核农户认证
      * @param id 农户ID
-     * @param authStatus 认证状态：0-未认证，1-审核中，2-已认证，3-认证失败
+     * @param status 状态：0-未认证，1-审核中，2-已认证，3-认证失败，4-禁用
      * @return 审核结果
      */
     @PutMapping("/auditAuth/{id}")
     @Operation(summary = "审核农户认证", description = "审核农户认证申请接口")
-    public Result<?> auditAuth(@PathVariable Integer id, @RequestParam Integer authStatus) {
+    public Result<?> auditAuth(@PathVariable Integer id, @RequestParam Integer status) {
         try {
-            boolean success = farmerService.auditAuth(id, authStatus);
+            boolean success = farmerService.auditAuth(id, status);
             if (success) {
                 return Result.success("认证审核成功");
             }

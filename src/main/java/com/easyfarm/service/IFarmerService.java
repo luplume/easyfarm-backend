@@ -29,9 +29,9 @@ public interface IFarmerService extends IService<Farmer> {
     /**
      * 审核农户认证
      * @param id 农户ID
-     * @param authStatus 认证状态：2-已认证，3-认证失败
+     * @param status 状态：0-未认证，1-审核中，2-已认证，3-认证失败，4-禁用
      * @return 审核结果
      * @throws BusinessException 业务异常
      */
-    boolean auditAuth(Integer id, Integer authStatus) throws BusinessException;
+    boolean auditAuth(Integer id, Integer status) throws BusinessException;
 }

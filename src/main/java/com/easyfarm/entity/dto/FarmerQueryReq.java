@@ -18,13 +18,16 @@ public class FarmerQueryReq extends PageDto<Farmer> {
     @Schema(description = "身份证号")
     private String idCard;
 
-    @Schema(description = "农场/农户名称")
-    private String farmName;
+    @Schema(description = "省份")
+    private String province;
 
-    @Schema(description = "农场地址")
-    private String farmAddress;
+    @Schema(description = "城市")
+    private String city;
 
-    @Schema(description = "认证状态：0-未认证，1-审核中，2-已认证，3-认证失败")
-    private Integer authStatus;
+    @Schema(description = "区/县")
+    private String district;
+
+    @Schema(description = "状态：0-未认证，1-审核中，2-已认证，3-认证失败，4-禁用")
+    private Integer status;
 
 }

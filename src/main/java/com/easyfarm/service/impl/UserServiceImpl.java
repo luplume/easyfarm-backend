@@ -102,7 +102,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
                         // 创建农户记录
                         Farmer farmer = new Farmer();
                         farmer.setUserId(userId);
-                        farmer.setAuthStatus(0); // 默认未认证
+                        farmer.setStatus(Constants.FARMER_STATUS_PENDING); // 默认未认证
                         farmerService.save(farmer);
                         
                         // 插入农户角色关联记录
@@ -315,7 +315,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
         Farmer farmer = new Farmer();
         farmer.setUserId(userDto.getId());
-        farmer.setAuthStatus(0); // 默认未认证
+        farmer.setStatus(Constants.FARMER_STATUS_PENDING); // 默认未认证
 
         farmerService.save(farmer);
     }

@@ -23,41 +23,38 @@ public class FarmerServiceImpl extends ServiceImpl<FarmerMapper, Farmer> impleme
 
     @Override
     public IPage<Farmer> getFarmersByPage(FarmerQueryReq farmerQueryReq) {
-        // 创建分页对象
         Page<Farmer> page = new Page<>(farmerQueryReq.getCurrent(), farmerQueryReq.getSize());
-        // 构建查询条件
         LambdaQueryWrapper<Farmer> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.like(StringUtils.hasText(farmerQueryReq.getRealName()), Farmer::getRealName, farmerQueryReq.getRealName())
                 .like(StringUtils.hasText(farmerQueryReq.getIdCard()), Farmer::getIdCard, farmerQueryReq.getIdCard())
-                .like(StringUtils.hasText(farmerQueryReq.getFarmName()), Farmer::getFarmName, farmerQueryReq.getFarmName())
-                .like(StringUtils.hasText(farmerQueryReq.getFarmAddress()), Farmer::getFarmAddress, farmerQueryReq.getFarmAddress())
-                .eq(farmerQueryReq.getAuthStatus() != null, Farmer::getAuthStatus, farmerQueryReq.getAuthStatus());
+                .like(StringUtils.hasText(farmerQueryReq.getProvince()), Farmer::getProvince, farmerQueryReq.getProvince())
+                .like(StringUtils.hasText(farmerQueryReq.getCity()), Farmer::getCity, farmerQueryReq.getCity())
+                .like(StringUtils.hasText(farmerQueryReq.getDistrict()), Farmer::getDistrict, farmerQueryReq.getDistrict())
+                .eq(farmerQueryReq.getStatus() != null, Farmer::getStatus, farmerQueryReq.getStatus());
 
-        // 执行分页查询
         return baseMapper.selectPage(page, queryWrapper);
     }
     
     @Override
     public boolean submitAuth(Farmer farmer) throws BusinessException {
-        // 检查是否已存在该用户的农户信息
         Farmer existingFarmer = baseMapper.selectOne(
                 new LambdaQueryWrapper<Farmer>()
                         .eq(Farmer::getUserId, farmer.getUserId())
         );
 
         if (existingFarmer != null) {
-            // 更新现有农户信息
             existingFarmer.setRealName(farmer.getRealName());
             existingFarmer.setIdCard(farmer.getIdCard());
-            existingFarmer.setFarmName(farmer.getFarmName());
-            existingFarmer.setFarmAddress(farmer.getFarmAddress());
-            existingFarmer.setAuthFileUrl(farmer.getAuthFileUrl());
-            existingFarmer.setAuthStatus(Constants.FARMER_AUTH_STATUS_AUDITING); // 设置为审核中状态
+            existingFarmer.setProvince(farmer.getProvince());
+            existingFarmer.setCity(farmer.getCity());
+            existingFarmer.setDistrict(farmer.getDistrict());
+            existingFarmer.setDetailAddress(farmer.getDetailAddress());
+            existingFarmer.setCertificationImage(farmer.getCertificationImage());
+            existingFarmer.setStatus(Constants.FARMER_STATUS_AUDITING);
             existingFarmer.setUpdatedTime(LocalDateTime.now());
             return baseMapper.updateById(existingFarmer) > 0;
         } else {
-            // 新增农户信息
-            farmer.setAuthStatus(Constants.FARMER_AUTH_STATUS_AUDITING); // 设置为审核中状态
+            farmer.setStatus(Constants.FARMER_STATUS_AUDITING);
             farmer.setCreatedTime(LocalDateTime.now());
             farmer.setUpdatedTime(LocalDateTime.now());
             return save(farmer);
@@ -65,24 +62,22 @@ public class FarmerServiceImpl extends ServiceImpl<FarmerMapper, Farmer> impleme
     }
 
     @Override
-    public boolean auditAuth(Integer id, Integer authStatus) throws BusinessException {
-        // 验证认证状态值是否有效
-        boolean isValidStatus = authStatus.equals(Constants.FARMER_AUTH_STATUS_PENDING) ||
-                authStatus.equals(Constants.FARMER_AUTH_STATUS_AUDITING) ||
-                authStatus.equals(Constants.FARMER_AUTH_STATUS_APPROVED) ||
-                authStatus.equals(Constants.FARMER_AUTH_STATUS_FAILED);
+    public boolean auditAuth(Integer id, Integer status) throws BusinessException {
+        boolean isValidStatus = status.equals(Constants.FARMER_STATUS_PENDING) ||
+                status.equals(Constants.FARMER_STATUS_AUDITING) ||
+                status.equals(Constants.FARMER_STATUS_APPROVED) ||
+                status.equals(Constants.FARMER_STATUS_FAILED) ||
+                status.equals(Constants.FARMER_STATUS_DISABLED);
         if (!isValidStatus) {
-            throw new BusinessException(201, "无效的认证状态值");
+            throw new BusinessException(201, "无效的状态值");
         }
 
-        // 查询农户信息
         Farmer farmer = getById(id);
         if (farmer == null) {
             throw new BusinessException(201, "农户不存在");
         }
 
-        // 更新认证状态
-        farmer.setAuthStatus(authStatus);
+        farmer.setStatus(status);
         farmer.setAuthTime(LocalDateTime.now());
         farmer.setUpdatedTime(LocalDateTime.now());
 

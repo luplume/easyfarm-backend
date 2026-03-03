@@ -20,11 +20,12 @@ public class Constants {
     public static final Integer ADMIN_LEVEL_SUPER = 1; // 超级管理员
     public static final Integer ADMIN_LEVEL_NORMAL = 2; // 普通管理员
 
-    /** 农户认证状态常量 */
-    public static final Integer FARMER_AUTH_STATUS_PENDING = 0; // 未认证
-    public static final Integer FARMER_AUTH_STATUS_AUDITING = 1; // 审核中
-    public static final Integer FARMER_AUTH_STATUS_APPROVED = 2; // 已认证
-    public static final Integer FARMER_AUTH_STATUS_FAILED = 3; // 认证失败
+    /** 农户状态常量 */
+    public static final Integer FARMER_STATUS_PENDING = 0; // 未认证
+    public static final Integer FARMER_STATUS_AUDITING = 1; // 审核中
+    public static final Integer FARMER_STATUS_APPROVED = 2; // 已认证
+    public static final Integer FARMER_STATUS_FAILED = 3; // 认证失败
+    public static final Integer FARMER_STATUS_DISABLED = 4; // 禁用
 
     /** 产品编号常量 */
     public static final String PRODUCT_CODE_PREFIX = "PROD";

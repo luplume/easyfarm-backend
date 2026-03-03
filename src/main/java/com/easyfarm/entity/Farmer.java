@@ -8,8 +8,6 @@ import java.time.LocalDateTime;
 
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
-import lombok.Getter;
-import lombok.Setter;
 
 /**
  * <p>
@@ -26,7 +24,7 @@ public class Farmer implements Serializable {
     private static final long serialVersionUID = 1L;
 
     /**
-     * 农户ID
+     * ID
      */
     @TableId(value = "id", type = IdType.AUTO)
     private Integer id;
@@ -47,24 +45,34 @@ public class Farmer implements Serializable {
     private String idCard;
 
     /**
-     * 农场/农户名称
+     * 省份
      */
-    private String farmName;
+    private String province;
 
     /**
-     * 农场地址
+     * 城市
      */
-    private String farmAddress;
+    private String city;
 
     /**
-     * 认证状态：0-未认证，1-审核中，2-已认证，3-认证失败
+     * 区/县
      */
-    private Integer authStatus;
+    private String district;
 
     /**
-     * 认证文件地址
+     * 详细地址
      */
-    private String authFileUrl;
+    private String detailAddress;
+
+    /**
+     * 认证图片
+     */
+    private String certificationImage;
+
+    /**
+     * 状态：0-未认证，1-审核中，2-已认证，3-认证失败，4-禁用
+     */
+    private Integer status;
 
     /**
      * 认证时间
@@ -83,6 +91,5 @@ public class Farmer implements Serializable {
      */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime updatedTime;
-
 
 }
