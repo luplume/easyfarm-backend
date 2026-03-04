@@ -4,6 +4,8 @@ import com.easyfarm.entity.Farmer;
 import com.easyfarm.service.IFarmerService;
 import com.easyfarm.common.Result;
 import com.easyfarm.common.BusinessException;
+import com.easyfarm.utils.JwtUtils;
+import io.jsonwebtoken.Claims;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,9 +14,6 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.easyfarm.entity.dto.FarmerQueryReq;
 import jakarta.validation.Valid;
 
-/**
- * 农户管理控制器
- */
 @RestController
 @RequestMapping("/api/farmer")
 @Tag(name = "农户管理", description = "农户相关的API")
@@ -22,6 +21,9 @@ public class FarmerController {
 
     @Autowired
     private IFarmerService farmerService;
+
+    @Autowired
+    private JwtUtils jwtUtils;
 
     /**
      * 分页查询农户列表
@@ -116,15 +118,31 @@ public class FarmerController {
     }
 
     /**
-     * 提交农户认证
+     * 农户认证
+     * @param authorization 认证token
      * @param farmer 农户认证信息
      * @return 提交结果
      */
-    @PostMapping("/submitAuth")
-    @Operation(summary = "提交农户认证", description = "提交农户认证申请接口")
-    public Result<?> submitAuth(@RequestBody Farmer farmer) {
+    @PostMapping("/auth")
+    @Operation(summary = "农户认证", description = "农户认证申请接口")
+    public Result<?> auth(
+            @RequestHeader("Authorization") String authorization,
+            @RequestBody Farmer farmer) {
         try {
-            boolean success = farmerService.submitAuth(farmer);
+            String token = authorization;
+            if (token != null && token.startsWith("Bearer ")) {
+                token = token.substring(7);
+            }
+            Claims claims = jwtUtils.parseToken(token);
+            Integer userId = (Integer) claims.get("userId");
+            
+            if (userId == null) {
+                return Result.fail(201, "用户信息获取失败，请重新登录");
+            }
+            
+            farmer.setUserId(userId);
+            
+            boolean success = farmerService.auth(farmer);
             if (success) {
                 return Result.success("认证申请提交成功，等待审核");
             }
@@ -137,14 +155,15 @@ public class FarmerController {
     /**
      * 审核农户认证
      * @param id 农户ID
-     * @param status 状态：0-未认证，1-审核中，2-已认证，3-认证失败，4-禁用
+     * @param status 状态：0-未认证，1-待审核，2-已认证，3-认证失败，4-禁用
+     * @param remark 备注
      * @return 审核结果
      */
-    @PutMapping("/auditAuth/{id}")
+    @PutMapping("/audit/{id}")
     @Operation(summary = "审核农户认证", description = "审核农户认证申请接口")
-    public Result<?> auditAuth(@PathVariable Integer id, @RequestParam Integer status) {
+    public Result<?> audit(@PathVariable Integer id, @RequestParam Integer status, @RequestParam(required = false) String remark) {
         try {
-            boolean success = farmerService.auditAuth(id, status);
+            boolean success = farmerService.audit(id, status, remark);
             if (success) {
                 return Result.success("认证审核成功");
             }

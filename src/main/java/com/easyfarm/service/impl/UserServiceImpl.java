@@ -315,7 +315,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
         Farmer farmer = new Farmer();
         farmer.setUserId(userDto.getId());
-        farmer.setStatus(Constants.FARMER_STATUS_PENDING); // 默认未认证
+        farmer.setStatus(Constants.FARMER_STATUS_AUDITING); // 默认待审核
 
         farmerService.save(farmer);
     }

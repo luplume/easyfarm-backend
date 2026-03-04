@@ -22,7 +22,7 @@ public class Constants {
 
     /** 农户状态常量 */
     public static final Integer FARMER_STATUS_PENDING = 0; // 未认证
-    public static final Integer FARMER_STATUS_AUDITING = 1; // 审核中
+    public static final Integer FARMER_STATUS_AUDITING = 1; // 待审核
     public static final Integer FARMER_STATUS_APPROVED = 2; // 已认证
     public static final Integer FARMER_STATUS_FAILED = 3; // 认证失败
     public static final Integer FARMER_STATUS_DISABLED = 4; // 禁用

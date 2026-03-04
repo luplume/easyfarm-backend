@@ -2,7 +2,9 @@ package com.easyfarm.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.easyfarm.entity.Farmer;
+import com.easyfarm.entity.UserRole;
 import com.easyfarm.mapper.FarmerMapper;
+import com.easyfarm.mapper.UserRoleMapper;
 import com.easyfarm.service.IFarmerService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.stereotype.Service;
@@ -21,48 +23,71 @@ import java.time.LocalDateTime;
 @Service
 public class FarmerServiceImpl extends ServiceImpl<FarmerMapper, Farmer> implements IFarmerService {
 
+    private final UserRoleMapper userRoleMapper;
+
+    public FarmerServiceImpl(UserRoleMapper userRoleMapper) {
+        this.userRoleMapper = userRoleMapper;
+    }
+
     @Override
     public IPage<Farmer> getFarmersByPage(FarmerQueryReq farmerQueryReq) {
         Page<Farmer> page = new Page<>(farmerQueryReq.getCurrent(), farmerQueryReq.getSize());
         LambdaQueryWrapper<Farmer> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.like(StringUtils.hasText(farmerQueryReq.getRealName()), Farmer::getRealName, farmerQueryReq.getRealName())
                 .like(StringUtils.hasText(farmerQueryReq.getIdCard()), Farmer::getIdCard, farmerQueryReq.getIdCard())
-                .like(StringUtils.hasText(farmerQueryReq.getProvince()), Farmer::getProvince, farmerQueryReq.getProvince())
-                .like(StringUtils.hasText(farmerQueryReq.getCity()), Farmer::getCity, farmerQueryReq.getCity())
-                .like(StringUtils.hasText(farmerQueryReq.getDistrict()), Farmer::getDistrict, farmerQueryReq.getDistrict())
-                .eq(farmerQueryReq.getStatus() != null, Farmer::getStatus, farmerQueryReq.getStatus());
+                .and(StringUtils.hasText(farmerQueryReq.getAddress()), wrapper -> wrapper
+                        .like(Farmer::getProvince, farmerQueryReq.getAddress())
+                        .or()
+                        .like(Farmer::getCity, farmerQueryReq.getAddress())
+                        .or()
+                        .like(Farmer::getDistrict, farmerQueryReq.getAddress())
+                        .or()
+                        .like(Farmer::getDetailAddress, farmerQueryReq.getAddress()))
+                .in(farmerQueryReq.getStatusList() != null && !farmerQueryReq.getStatusList().isEmpty(), Farmer::getStatus, farmerQueryReq.getStatusList())
+                .eq(farmerQueryReq.getStatus() != null, Farmer::getStatus, farmerQueryReq.getStatus())
+                .orderByDesc(Farmer::getCreatedTime);
 
         return baseMapper.selectPage(page, queryWrapper);
     }
-    
+
     @Override
-    public boolean submitAuth(Farmer farmer) throws BusinessException {
+    public boolean auth(Farmer farmer) throws BusinessException {
         Farmer existingFarmer = baseMapper.selectOne(
                 new LambdaQueryWrapper<Farmer>()
                         .eq(Farmer::getUserId, farmer.getUserId())
         );
 
-        if (existingFarmer != null) {
-            existingFarmer.setRealName(farmer.getRealName());
-            existingFarmer.setIdCard(farmer.getIdCard());
-            existingFarmer.setProvince(farmer.getProvince());
-            existingFarmer.setCity(farmer.getCity());
-            existingFarmer.setDistrict(farmer.getDistrict());
-            existingFarmer.setDetailAddress(farmer.getDetailAddress());
-            existingFarmer.setCertificationImage(farmer.getCertificationImage());
-            existingFarmer.setStatus(Constants.FARMER_STATUS_AUDITING);
-            existingFarmer.setUpdatedTime(LocalDateTime.now());
-            return baseMapper.updateById(existingFarmer) > 0;
-        } else {
+        if (existingFarmer == null) {
             farmer.setStatus(Constants.FARMER_STATUS_AUDITING);
             farmer.setCreatedTime(LocalDateTime.now());
             farmer.setUpdatedTime(LocalDateTime.now());
             return save(farmer);
         }
+
+        switch (existingFarmer.getStatus()) {
+            case 1:
+                throw new BusinessException(201, "认证申请待审核，请勿重复提交");
+            case 2:
+                throw new BusinessException(201, "您已完成认证，无需重复提交");
+            case 4:
+                throw new BusinessException(201, "您的认证已被禁用，请联系管理员");
+            case 0:
+            case 3:
+                farmer.setId(existingFarmer.getId());
+                farmer.setStatus(Constants.FARMER_STATUS_AUDITING);
+                farmer.setCreatedTime(existingFarmer.getCreatedTime());
+                farmer.setUpdatedTime(LocalDateTime.now());
+                return updateById(farmer);
+            default:
+                farmer.setStatus(Constants.FARMER_STATUS_AUDITING);
+                farmer.setCreatedTime(LocalDateTime.now());
+                farmer.setUpdatedTime(LocalDateTime.now());
+                return save(farmer);
+        }
     }
 
     @Override
-    public boolean auditAuth(Integer id, Integer status) throws BusinessException {
+    public boolean audit(Integer id, Integer status, String remark) throws BusinessException {
         boolean isValidStatus = status.equals(Constants.FARMER_STATUS_PENDING) ||
                 status.equals(Constants.FARMER_STATUS_AUDITING) ||
                 status.equals(Constants.FARMER_STATUS_APPROVED) ||
@@ -78,9 +103,29 @@ public class FarmerServiceImpl extends ServiceImpl<FarmerMapper, Farmer> impleme
         }
 
         farmer.setStatus(status);
+        farmer.setRemark(remark);
         farmer.setAuthTime(LocalDateTime.now());
         farmer.setUpdatedTime(LocalDateTime.now());
 
-        return updateById(farmer);
+        boolean updated = updateById(farmer);
+
+        if (updated && status.equals(Constants.FARMER_STATUS_APPROVED)) {
+            UserRole existingUserRole = userRoleMapper.selectOne(
+                    new LambdaQueryWrapper<UserRole>()
+                            .eq(UserRole::getUserId, farmer.getUserId())
+                            .eq(UserRole::getRoleId, Constants.ROLE_FARMER_ID)
+            );
+
+            if (existingUserRole == null) {
+                UserRole userRole = new UserRole();
+                userRole.setUserId(farmer.getUserId());
+                userRole.setRoleId(Constants.ROLE_FARMER_ID);
+                userRole.setCreatedTime(LocalDateTime.now());
+                userRole.setUpdatedTime(LocalDateTime.now());
+                userRoleMapper.insert(userRole);
+            }
+        }
+
+        return updated;
     }
 }

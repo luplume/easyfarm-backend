@@ -70,9 +70,14 @@ public class Farmer implements Serializable {
     private String certificationImage;
 
     /**
-     * 状态：0-未认证，1-审核中，2-已认证，3-认证失败，4-禁用
+     * 状态：0-未认证，1-待审核，2-已认证，3-认证失败，4-禁用
      */
     private Integer status;
+
+    /**
+     * 备注
+     */
+    private String remark;
 
     /**
      * 认证时间

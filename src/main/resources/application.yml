@@ -38,6 +38,10 @@ spring:
       name: Authorization
       # token前缀
       prefix: Bearer
+    # 刷新token配置
+    refresh:
+      # 刷新token过期时间（毫秒）
+      expiration: 86400000
 
   # 安全配置
   security:
