@@ -159,6 +159,11 @@ public class AuthServiceImpl implements IAuthService {
             throw new BusinessException(201, "刷新令牌无效");
         }
 
+        // 检查refreshToken是否在黑名单中
+        if (isTokenInBlacklist(refreshToken)) {
+            throw new BusinessException(201, "刷新令牌已被注销");
+        }
+
         // 检查是否为刷新令牌
         String tokenType = (String) jwtUtils.getClaimFromToken(refreshToken, "type");
         if (!"refresh".equals(tokenType)) {
@@ -175,6 +180,21 @@ public class AuthServiceImpl implements IAuthService {
 
         if (user == null) {
             throw new BusinessException(201, "用户不存在");
+        }
+
+        // 将旧的refreshToken加入黑名单
+        try {
+            long expiration = jwtUtils.parseToken(refreshToken).getExpiration().getTime() - System.currentTimeMillis();
+            if (expiration > 0) {
+                redisTemplate.opsForValue().set(
+                        TOKEN_BLACKLIST_PREFIX + refreshToken,
+                        "",
+                        expiration,
+                        TimeUnit.MILLISECONDS
+                );
+            }
+        } catch (Exception e) {
+            // 忽略解析错误
         }
 
         // 生成新token
