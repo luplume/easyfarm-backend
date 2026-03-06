@@ -3,7 +3,6 @@ package com.easyfarm.controller;
 import com.easyfarm.entity.Farmer;
 import com.easyfarm.service.IFarmerService;
 import com.easyfarm.common.Result;
-import com.easyfarm.common.BusinessException;
 import com.easyfarm.utils.JwtUtils;
 import io.jsonwebtoken.Claims;
 import io.swagger.v3.oas.annotations.Operation;
@@ -33,12 +32,8 @@ public class FarmerController {
     @GetMapping("/page")
     @Operation(summary = "分页查询农户列表", description = "分页查询农户列表接口")
     public Result<?> page(@Valid FarmerQueryReq farmerQueryReq) {
-        try {
-            IPage<Farmer> result = farmerService.getFarmersByPage(farmerQueryReq);
-            return Result.success(result);
-        } catch (BusinessException e) {
-            return Result.fail(e.getCode(), e.getMessage());
-        }
+        IPage<Farmer> result = farmerService.getFarmersByPage(farmerQueryReq);
+        return Result.success(result);
     }
 
     /**
@@ -49,15 +44,11 @@ public class FarmerController {
     @GetMapping("/{id}")
     @Operation(summary = "根据ID查询农户信息", description = "根据ID查询农户详细信息接口")
     public Result<?> getById(@PathVariable Integer id) {
-        try {
-            Farmer farmer = farmerService.getById(id);
-            if (farmer != null) {
-                return Result.success(farmer);
-            }
-            return Result.fail(201, "农户不存在");
-        } catch (BusinessException e) {
-            return Result.fail(e.getCode(), e.getMessage());
+        Farmer farmer = farmerService.getById(id);
+        if (farmer != null) {
+            return Result.success(farmer);
         }
+        return Result.fail(201, "农户不存在");
     }
 
     /**
@@ -68,15 +59,11 @@ public class FarmerController {
     @PostMapping("/add")
     @Operation(summary = "新增农户", description = "新增农户信息接口")
     public Result<?> add(@RequestBody Farmer farmer) {
-        try {
-            boolean success = farmerService.save(farmer);
-            if (success) {
-                return Result.success("新增成功");
-            }
-            return Result.fail(201, "新增失败");
-        } catch (BusinessException e) {
-            return Result.fail(e.getCode(), e.getMessage());
+        boolean success = farmerService.save(farmer);
+        if (success) {
+            return Result.success("新增成功");
         }
+        return Result.fail(201, "新增失败");
     }
 
     /**
@@ -87,15 +74,11 @@ public class FarmerController {
     @PutMapping("/update")
     @Operation(summary = "更新农户信息", description = "更新农户信息接口")
     public Result<?> update(@RequestBody Farmer farmer) {
-        try {
-            boolean success = farmerService.updateById(farmer);
-            if (success) {
-                return Result.success("更新成功");
-            }
-            return Result.fail(201, "更新失败");
-        } catch (BusinessException e) {
-            return Result.fail(e.getCode(), e.getMessage());
+        boolean success = farmerService.updateById(farmer);
+        if (success) {
+            return Result.success("更新成功");
         }
+        return Result.fail(201, "更新失败");
     }
 
     /**
@@ -106,15 +89,11 @@ public class FarmerController {
     @DeleteMapping("/delete/{id}")
     @Operation(summary = "删除农户", description = "删除农户信息接口")
     public Result<?> delete(@PathVariable Integer id) {
-        try {
-            boolean success = farmerService.removeById(id);
-            if (success) {
-                return Result.success("删除成功");
-            }
-            return Result.fail(201, "删除失败");
-        } catch (BusinessException e) {
-            return Result.fail(e.getCode(), e.getMessage());
+        boolean success = farmerService.removeById(id);
+        if (success) {
+            return Result.success("删除成功");
         }
+        return Result.fail(201, "删除失败");
     }
 
     /**
@@ -128,28 +107,24 @@ public class FarmerController {
     public Result<?> auth(
             @RequestHeader("Authorization") String authorization,
             @RequestBody Farmer farmer) {
-        try {
-            String token = authorization;
-            if (token != null && token.startsWith("Bearer ")) {
-                token = token.substring(7);
-            }
-            Claims claims = jwtUtils.parseToken(token);
-            Integer userId = (Integer) claims.get("userId");
-            
-            if (userId == null) {
-                return Result.fail(201, "用户信息获取失败，请重新登录");
-            }
-            
-            farmer.setUserId(userId);
-            
-            boolean success = farmerService.auth(farmer);
-            if (success) {
-                return Result.success("认证申请提交成功，等待审核");
-            }
-            return Result.fail(201, "认证申请提交失败");
-        } catch (BusinessException e) {
-            return Result.fail(e.getCode(), e.getMessage());
+        String token = authorization;
+        if (token != null && token.startsWith("Bearer ")) {
+            token = token.substring(7);
         }
+        Claims claims = jwtUtils.parseToken(token);
+        Integer userId = (Integer) claims.get("userId");
+        
+        if (userId == null) {
+            return Result.fail(201, "用户信息获取失败，请重新登录");
+        }
+        
+        farmer.setUserId(userId);
+        
+        boolean success = farmerService.auth(farmer);
+        if (success) {
+            return Result.success("认证申请提交成功，等待审核");
+        }
+        return Result.fail(201, "认证申请提交失败");
     }
 
     /**
@@ -162,14 +137,10 @@ public class FarmerController {
     @PutMapping("/audit/{id}")
     @Operation(summary = "审核农户认证", description = "审核农户认证申请接口")
     public Result<?> audit(@PathVariable Integer id, @RequestParam Integer status, @RequestParam(required = false) String remark) {
-        try {
-            boolean success = farmerService.audit(id, status, remark);
-            if (success) {
-                return Result.success("认证审核成功");
-            }
-            return Result.fail(201, "认证审核失败");
-        } catch (BusinessException e) {
-            return Result.fail(e.getCode(), e.getMessage());
+        boolean success = farmerService.audit(id, status, remark);
+        if (success) {
+            return Result.success("认证审核成功");
         }
+        return Result.fail(201, "认证审核失败");
     }
 }

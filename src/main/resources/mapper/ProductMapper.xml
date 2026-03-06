@@ -33,7 +33,7 @@
             p.slider_images,
             p.description,
             p.farmer_id,
-            IFNULL(f.real_name, f.farm_name) AS farmer_name,
+            f.real_name AS farmer_name,
             p.shop_id,
             s.shop_name,
             p.category_id,
