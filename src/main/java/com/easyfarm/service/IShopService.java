@@ -33,9 +33,8 @@ public interface IShopService extends IService<Shop> {
     ShopVO getShopByFarmerId(Integer farmerId);
 
     /**
-     * 根据用户ID获取当前用户的店铺信息
-     * @param userId 用户ID
+     * 获取当前用户的店铺信息
      * @return 店铺信息
      */
-    ShopVO getMyShop(Integer userId);
+    ShopVO getMyShop();
 }

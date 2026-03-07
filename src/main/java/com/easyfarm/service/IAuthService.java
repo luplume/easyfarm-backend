@@ -37,36 +37,33 @@ public interface IAuthService {
 
     /**
      * 登出
-     * @param token token
      * @return 登出结果
      * @throws BusinessException 业务异常
      */
-    boolean logout(String token) throws BusinessException;
+    boolean logout() throws BusinessException;
+
 
     /**
-     * 获取当前用户信息
-     * @param token 认证token
-     * @return 用户信息（包含角色）
+     * 获取当前登录用户信息
+     * @return 用户信息
      * @throws BusinessException 业务异常
      */
-    Object getCurrentUserInfo(String token) throws BusinessException;
+    Object getCurrentUserInfo() throws BusinessException;
 
     /**
      * 修改当前用户信息
-     * @param token 认证token
      * @param user 用户信息
      * @return 修改结果
      * @throws BusinessException 业务异常
      */
-    boolean updateCurrentUser(String token, User user) throws BusinessException;
+    boolean updateCurrentUser(User user) throws BusinessException;
 
     /**
      * 修改当前用户密码
-     * @param token 认证token
      * @param oldPassword 旧密码
      * @param newPassword 新密码
      * @return 修改结果
      * @throws BusinessException 业务异常
      */
-    boolean updatePassword(String token, String oldPassword, String newPassword) throws BusinessException;
+    boolean updatePassword(String oldPassword, String newPassword) throws BusinessException;
 }

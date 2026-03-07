@@ -12,6 +12,7 @@ import com.easyfarm.mapper.ShopMapper;
 import com.easyfarm.service.IFarmerService;
 import com.easyfarm.service.IShopService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.easyfarm.utils.UserContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -41,17 +42,24 @@ public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop> implements IS
     }
 
     @Override
-    public ShopVO getMyShop(Integer userId) {
+    public ShopVO getMyShop() {
+        Integer userId = UserContext.getUserId();
+        if (userId == null) {
+            throw new BusinessException(201, "用户未登录");
+        }
+
         LambdaQueryWrapper<Farmer> farmerQuery = new LambdaQueryWrapper<>();
         farmerQuery.eq(Farmer::getUserId, userId);
         Farmer farmer = farmerService.getOne(farmerQuery);
         if (farmer == null) {
             throw new BusinessException(201, "您还不是农户，请先申请农户认证");
         }
+
         ShopVO shop = baseMapper.selectShopVOByFarmerId(farmer.getId());
         if (shop == null) {
             throw new BusinessException(201, "您还没有店铺，请先创建店铺");
         }
+
         return shop;
     }
 }

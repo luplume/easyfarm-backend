@@ -3,7 +3,6 @@ package com.easyfarm.controller;
 import com.easyfarm.entity.Product;
 import com.easyfarm.service.IProductService;
 import com.easyfarm.common.Result;
-import com.easyfarm.utils.JwtUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,21 +20,10 @@ public class ProductController {
     @Autowired
     private IProductService productService;
 
-    @Autowired
-    private JwtUtils jwtUtils;
-
     @GetMapping("/page")
     @Operation(summary = "分页查询商品列表", description = "分页查询商品列表接口")
-    public Result<?> page(@Valid ProductQueryReq productQueryReq,
-                          @RequestHeader(value = "Authorization", required = false) String authorization) {
-        Integer userId = null;
-        if (authorization != null) {
-            String token = authorization.replace("Bearer ", "");
-            if (jwtUtils.validateToken(token)) {
-                userId = (Integer) jwtUtils.getClaimFromToken(token, "userId");
-            }
-        }
-        IPage<ProductVO> result = productService.getProductPage(productQueryReq, userId);
+    public Result<?> page(@Valid ProductQueryReq productQueryReq) {
+        IPage<ProductVO> result = productService.getProductPage(productQueryReq);
         return Result.success(result);
     }
 
@@ -51,16 +39,8 @@ public class ProductController {
 
     @PostMapping("/add")
     @Operation(summary = "新增商品", description = "新增商品信息接口")
-    public Result<?> add(@RequestBody Product product,
-                        @RequestHeader("Authorization") String authorization) {
-        Integer userId = null;
-        if (authorization != null) {
-            String token = authorization.replace("Bearer ", "");
-            if (jwtUtils.validateToken(token)) {
-                userId = (Integer) jwtUtils.getClaimFromToken(token, "userId");
-            }
-        }
-        boolean success = productService.addProduct(product, userId);
+    public Result<?> add(@RequestBody Product product) {
+        boolean success = productService.addProduct(product);
         if (success) {
             return Result.success("新增成功");
         }

@@ -7,6 +7,7 @@ import com.easyfarm.service.IAuthService;
 import com.easyfarm.common.Result;
 import com.easyfarm.entity.User;
 import com.easyfarm.entity.dto.UserUpdatePasswordReq;
+import com.easyfarm.utils.JwtUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -23,6 +24,9 @@ public class AuthController {
 
     @Autowired
     private IAuthService authService;
+    
+    @Autowired
+    private JwtUtils jwtUtils;
 
     /**
      * 用户登录
@@ -59,25 +63,19 @@ public class AuthController {
     @PostMapping("/refresh-token")
     @Operation(summary = "刷新token", description = "刷新token接口")
     public Result<LoginResponse> refreshToken(@RequestHeader("Authorization") String refreshToken) {
-        if (refreshToken.startsWith("Bearer ")) {
-            refreshToken = refreshToken.substring(7);
-        }
+        refreshToken = jwtUtils.extractTokenFromBearer(refreshToken);
         LoginResponse loginResponse = authService.refreshToken(refreshToken);
         return Result.success(loginResponse);
     }
 
     /**
      * 登出
-     * @param token token
      * @return 登出结果
      */
     @PostMapping("/logout")
     @Operation(summary = "用户登出", description = "用户登出接口")
-    public Result<?> logout(@RequestHeader("Authorization") String token) {
-        if (token.startsWith("Bearer ")) {
-            token = token.substring(7);
-        }
-        boolean success = authService.logout(token);
+    public Result<?> logout() {
+        boolean success = authService.logout();
         if (success) {
             return Result.success("登出成功");
         }
@@ -86,32 +84,24 @@ public class AuthController {
 
     /**
      * 查询当前用户信息
-     * @param authorization 认证token
      * @return 当前用户信息
      */
     @GetMapping("/me")
     @Operation(summary = "查询当前用户信息", description = "查询当前登录用户的详细信息")
-    public Result<?> getCurrentUserInfo(@RequestHeader("Authorization") String authorization) {
-        if (authorization.startsWith("Bearer ")) {
-            authorization = authorization.substring(7);
-        }
-        Object userInfo = authService.getCurrentUserInfo(authorization);
+    public Result<?> getCurrentUserInfo() {
+        Object userInfo = authService.getCurrentUserInfo();
         return Result.success(userInfo);
     }
 
     /**
      * 修改当前用户信息
-     * @param authorization 认证token
      * @param user 用户信息
      * @return 修改结果
      */
     @PutMapping("/updateCurrentUser")
     @Operation(summary = "修改当前用户信息", description = "修改当前登录用户的详细信息")
-    public Result<?> updateCurrentUser(@RequestHeader("Authorization") String authorization, @Valid  @RequestBody User user) {
-        if (authorization.startsWith("Bearer ")) {
-            authorization = authorization.substring(7);
-        }
-        boolean updated = authService.updateCurrentUser(authorization, user);
+    public Result<?> updateCurrentUser(@Valid @RequestBody User user) {
+        boolean updated = authService.updateCurrentUser(user);
         if (updated) {
             return Result.success("用户信息修改成功");
         }
@@ -120,20 +110,16 @@ public class AuthController {
 
     /**
      * 修改当前用户密码
-     * @param authorization 认证token
      * @param userUpdatePasswordReq 密码修改请求
      * @return 修改结果
      */
     @PostMapping("/updatePassword")
     @Operation(summary = "修改当前用户密码", description = "修改当前登录用户的密码")
-    public Result<?> updatePassword(@RequestHeader("Authorization") String authorization, @Valid @RequestBody UserUpdatePasswordReq userUpdatePasswordReq) {
-        if (authorization.startsWith("Bearer ")) {
-            authorization = authorization.substring(7);
-        }
+    public Result<?> updatePassword(@Valid @RequestBody UserUpdatePasswordReq userUpdatePasswordReq) {
         String oldPassword = userUpdatePasswordReq.getOldPassword();
         String newPassword = userUpdatePasswordReq.getNewPassword();
         
-        boolean updated = authService.updatePassword(authorization, oldPassword, newPassword);
+        boolean updated = authService.updatePassword(oldPassword, newPassword);
         if (updated) {
             return Result.success("密码修改成功");
         }

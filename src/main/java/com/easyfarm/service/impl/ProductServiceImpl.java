@@ -17,6 +17,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easyfarm.service.IShopService;
 import com.easyfarm.service.IUserRoleService;
 import com.easyfarm.utils.ProductCodeGenerator;
+import com.easyfarm.utils.UserContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -45,7 +46,7 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
     private IShopService shopService;
 
     @Override
-    public IPage<ProductVO> getProductPage(ProductQueryReq queryReq, Integer userId) {
+    public IPage<ProductVO> getProductPage(ProductQueryReq queryReq) {
         Page<ProductVO> page = new Page<>(queryReq.getCurrent(), queryReq.getSize());
         
         // 获取分类ID及其子分类ID，一次查询全部分类后在内存中构建
@@ -53,8 +54,9 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
             List<Integer> categoryIds = categoryService.getCategoryIdsWithChildren(queryReq.getCategoryId());
             queryReq.setCategoryIds(categoryIds);
         }
-        
+
         // 权限判断，根据用户角色设置查询条件
+        Integer userId = UserContext.getUserId();
         Integer farmerId = resolveFarmerIdByPermission(userId);
         if (farmerId != null) {
             queryReq.setFarmerId(farmerId);
@@ -132,10 +134,11 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
     }
 
     @Override
-    public boolean addProduct(Product product, Integer userId) {
+    public boolean addProduct(Product product) {
         String productCode = generateProductCode();
         product.setProductCode(productCode);
         
+        Integer userId = UserContext.getUserId();
         if (userId != null) {
             Integer farmerId = getFarmerIdByUserId(userId);
             if (farmerId != null) {

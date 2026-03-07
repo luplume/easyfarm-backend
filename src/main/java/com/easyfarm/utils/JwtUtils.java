@@ -190,13 +190,17 @@ public class JwtUtils {
 
     /**
      * 从Bearer token中提取token
-     * @param bearerToken Bearer token
+     * @param bearerToken Bearer token 或纯 token
      * @return token字符串
      */
     public String extractTokenFromBearer(String bearerToken) {
-        if (bearerToken != null && bearerToken.startsWith(headerPrefix)) {
-            return bearerToken.substring(headerPrefix.length());
+        if (bearerToken == null || bearerToken.isEmpty()) {
+            return null;
         }
-        return null;
+        if (bearerToken.startsWith(headerPrefix)) {
+            String token = bearerToken.substring(headerPrefix.length());
+            return token.trim();
+        }
+        return bearerToken.trim();
     }
 }

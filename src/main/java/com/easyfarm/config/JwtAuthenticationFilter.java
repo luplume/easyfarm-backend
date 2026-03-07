@@ -1,5 +1,6 @@
 package com.easyfarm.config;
 
+import com.easyfarm.entity.LoginUser;
 import com.easyfarm.service.impl.AuthServiceImpl;
 import com.easyfarm.utils.JwtUtils;
 import io.jsonwebtoken.Claims;
@@ -13,8 +14,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -59,10 +58,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
      */
     private String getTokenFromRequest(HttpServletRequest request) {
         String bearerToken = request.getHeader(headerName);
-        if (bearerToken != null && bearerToken.startsWith(headerPrefix + " ")) {
-            return bearerToken.substring((headerPrefix + " ").length());
+        if (bearerToken == null || bearerToken.isEmpty()) {
+            return null;
         }
-        return null;
+        if (bearerToken.startsWith(headerPrefix + " ")) {
+            return bearerToken.substring((headerPrefix + " ").length()).trim();
+        }
+        return bearerToken.trim();
     }
 
     @Override
@@ -78,12 +80,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 String username = claims.getSubject();
                 Integer userId = (Integer) claims.get("userId");
 
-                // 创建UserDetails
-                UserDetails userDetails = new User(username, "", new ArrayList<>());
+                // 创建LoginUser
+                LoginUser loginUser = new LoginUser(userId, username, token, new ArrayList<>());
 
                 // 创建认证token
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-                        userDetails, null, userDetails.getAuthorities()
+                        loginUser, null, loginUser.getAuthorities()
                 );
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 

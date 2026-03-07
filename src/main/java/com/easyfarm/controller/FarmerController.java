@@ -3,8 +3,6 @@ package com.easyfarm.controller;
 import com.easyfarm.entity.Farmer;
 import com.easyfarm.service.IFarmerService;
 import com.easyfarm.common.Result;
-import com.easyfarm.utils.JwtUtils;
-import io.jsonwebtoken.Claims;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,9 +18,6 @@ public class FarmerController {
 
     @Autowired
     private IFarmerService farmerService;
-
-    @Autowired
-    private JwtUtils jwtUtils;
 
     /**
      * 分页查询农户列表
@@ -98,28 +93,12 @@ public class FarmerController {
 
     /**
      * 农户认证
-     * @param authorization 认证token
      * @param farmer 农户认证信息
      * @return 提交结果
      */
     @PostMapping("/auth")
     @Operation(summary = "农户认证", description = "农户认证申请接口")
-    public Result<?> auth(
-            @RequestHeader("Authorization") String authorization,
-            @RequestBody Farmer farmer) {
-        String token = authorization;
-        if (token != null && token.startsWith("Bearer ")) {
-            token = token.substring(7);
-        }
-        Claims claims = jwtUtils.parseToken(token);
-        Integer userId = (Integer) claims.get("userId");
-        
-        if (userId == null) {
-            return Result.fail(201, "用户信息获取失败，请重新登录");
-        }
-        
-        farmer.setUserId(userId);
-        
+    public Result<?> auth(@RequestBody Farmer farmer) {
         boolean success = farmerService.auth(farmer);
         if (success) {
             return Result.success("认证申请提交成功，等待审核");
