@@ -7,6 +7,7 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 import com.baomidou.mybatisplus.annotation.TableName;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 /**
@@ -19,81 +20,54 @@ import lombok.Data;
  */
 @Data
 @TableName("farmer")
+@Schema(description = "农户资料实体")
 public class Farmer implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    /**
-     * ID
-     */
     @TableId(value = "id", type = IdType.AUTO)
+    @Schema(description = "ID")
     private Integer id;
 
-    /**
-     * 用户ID
-     */
+    @Schema(description = "用户ID")
     private Integer userId;
 
-    /**
-     * 真实姓名
-     */
+    @Schema(description = "真实姓名")
     private String realName;
 
-    /**
-     * 身份证号
-     */
+    @Schema(description = "身份证号")
     private String idCard;
 
-    /**
-     * 省份
-     */
+    @Schema(description = "省份")
     private String province;
 
-    /**
-     * 城市
-     */
+    @Schema(description = "城市")
     private String city;
 
-    /**
-     * 区/县
-     */
+    @Schema(description = "区/县")
     private String district;
 
-    /**
-     * 详细地址
-     */
+    @Schema(description = "详细地址")
     private String detailAddress;
 
-    /**
-     * 认证图片
-     */
+    @Schema(description = "认证图片")
     private String certificationImage;
 
-    /**
-     * 状态：0-未认证，1-待审核，2-已认证，3-认证失败，4-禁用
-     */
+    @Schema(description = "状态：0-未认证，1-待审核，2-已认证，3-认证失败，4-禁用")
     private Integer status;
 
-    /**
-     * 备注
-     */
+    @Schema(description = "备注")
     private String remark;
 
-    /**
-     * 认证时间
-     */
+    @Schema(description = "认证时间")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime authTime;
 
-    /**
-     * 创建时间
-     */
+    @Schema(description = "创建时间")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime createdTime;
 
-    /**
-     * 更新时间
-     */
+    @Schema(description = "更新时间")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime updatedTime;
 
