@@ -5,6 +5,7 @@ import com.easyfarm.entity.dto.LoginRequest;
 import com.easyfarm.entity.dto.LoginResponse;
 import com.easyfarm.entity.dto.RegisterRequest;
 import com.easyfarm.entity.vo.CurrentUserVo;
+import com.easyfarm.entity.vo.LoginUserVo;
 import com.easyfarm.service.IAuthService;
 import com.easyfarm.utils.JwtUtils;
 import com.easyfarm.utils.UserContext;
@@ -110,12 +111,11 @@ public class AuthServiceImpl implements IAuthService {
         String accessToken = jwtUtils.generateToken(user.getUsername(), claims);
         String refreshToken = jwtUtils.generateRefreshToken(user.getUsername(), claims);
 
-        // 构建响应
         LoginResponse loginResponse = new LoginResponse();
         loginResponse.setAccessToken(accessToken);
         loginResponse.setRefreshToken(refreshToken);
         loginResponse.setTokenType("Bearer");
-        loginResponse.setUser(user);
+        loginResponse.setUser(convertToLoginUserVo(user));
 
         return loginResponse;
     }
@@ -206,12 +206,11 @@ public class AuthServiceImpl implements IAuthService {
         String accessToken = jwtUtils.generateToken(user.getUsername(), claims);
         String newRefreshToken = jwtUtils.generateRefreshToken(user.getUsername(), claims);
 
-        // 构建响应
         LoginResponse loginResponse = new LoginResponse();
         loginResponse.setAccessToken(accessToken);
         loginResponse.setRefreshToken(newRefreshToken);
         loginResponse.setTokenType("Bearer");
-        loginResponse.setUser(user);
+        loginResponse.setUser(convertToLoginUserVo(user));
 
         return loginResponse;
     }
@@ -353,5 +352,17 @@ public class AuthServiceImpl implements IAuthService {
         }
 
         return true;
+    }
+
+    private LoginUserVo convertToLoginUserVo(User user) {
+        LoginUserVo vo = new LoginUserVo();
+        vo.setId(user.getId());
+        vo.setUsername(user.getUsername());
+        vo.setPhone(user.getPhone());
+        vo.setEmail(user.getEmail());
+        vo.setAvatar(user.getAvatar());
+        vo.setStatus(user.getStatus());
+        vo.setLastLoginTime(user.getLastLoginTime());
+        return vo;
     }
 }
