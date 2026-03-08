@@ -13,7 +13,6 @@
         <result column="updated_time" property="updatedTime" />
         <result column="last_login_time" property="lastLoginTime" />
         <result column="is_deleted" property="isDeleted" />
-        <!-- 使用子查询获取角色列表 -->
         <collection property="roles" ofType="com.easyfarm.entity.vo.RoleVo" select="getRolesByUserId" column="id" />
     </resultMap>
 
@@ -27,8 +26,37 @@
     <select id="getRolesByUserId" resultMap="RoleVoResultMap">
         SELECT r.id as role_id, r.role_code, r.role_name, r.description
         FROM user_role ur
-                 LEFT JOIN role r ON ur.role_id = r.id
+        LEFT JOIN role r ON ur.role_id = r.id
         WHERE ur.user_id = #{userId}
+    </select>
+
+    <resultMap id="CurrentUserVoResultMap" type="com.easyfarm.entity.vo.CurrentUserVo">
+        <id column="id" property="id" />
+        <result column="username" property="username" />
+        <result column="phone" property="phone" />
+        <result column="email" property="email" />
+        <result column="avatar" property="avatar" />
+        <result column="status" property="status" />
+        <result column="created_time" property="createdTime" />
+        <result column="updated_time" property="updatedTime" />
+        <result column="last_login_time" property="lastLoginTime" />
+        <result column="is_deleted" property="isDeleted" />
+        <collection property="roles" ofType="java.lang.String" select="getRoleCodesByUserId" column="id" />
+    </resultMap>
+
+    <select id="getRoleCodesByUserId" resultType="java.lang.String">
+        SELECT r.role_code
+        FROM user_role ur
+        LEFT JOIN role r ON ur.role_id = r.id
+        WHERE ur.user_id = #{userId}
+    </select>
+
+    <select id="selectUserById" parameterType="java.lang.Integer" resultMap="UserVoResultMap">
+        SELECT * FROM user WHERE id = #{id} AND is_deleted = 0
+    </select>
+
+    <select id="selectCurrentUserById" parameterType="java.lang.Integer" resultMap="CurrentUserVoResultMap">
+        SELECT * FROM user WHERE id = #{id} AND is_deleted = 0
     </select>
 
     <select id="selectUsers" resultMap="UserVoResultMap">
@@ -77,10 +105,6 @@
                 AND r.id = #{userQueryReq.role_id}
             </if>
         </where>
-    </select>
-
-    <select id="selectUserById" parameterType="java.lang.Integer" resultMap="UserVoResultMap">
-        SELECT * FROM user WHERE id = #{id} AND is_deleted = 0
     </select>
     
     <update id="updateUser" parameterType="com.easyfarm.entity.User">

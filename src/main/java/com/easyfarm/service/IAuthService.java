@@ -5,6 +5,7 @@ import com.easyfarm.entity.dto.LoginResponse;
 import com.easyfarm.entity.dto.RegisterRequest;
 import com.easyfarm.common.BusinessException;
 import com.easyfarm.entity.User;
+import com.easyfarm.entity.vo.CurrentUserVo;
 
 /**
  * 认证服务接口
@@ -48,7 +49,7 @@ public interface IAuthService {
      * @return 用户信息
      * @throws BusinessException 业务异常
      */
-    Object getCurrentUserInfo() throws BusinessException;
+    CurrentUserVo getCurrentUserInfo() throws BusinessException;
 
     /**
      * 修改当前用户信息

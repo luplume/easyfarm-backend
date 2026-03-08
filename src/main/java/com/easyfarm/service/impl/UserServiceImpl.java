@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.easyfarm.entity.*;
 import com.easyfarm.entity.dto.UserDto;
 import com.easyfarm.entity.dto.UserQueryReq;
+import com.easyfarm.entity.vo.CurrentUserVo;
 import com.easyfarm.entity.vo.UserVo;
 import com.easyfarm.mapper.UserMapper;
 import com.easyfarm.service.*;
@@ -61,6 +62,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     @Override
     public UserVo getUserById(Integer id) {
         return userMapper.selectUserById(id);
+    }
+
+    @Override
+    public CurrentUserVo getCurrentUserById(Integer id) {
+        return userMapper.selectCurrentUserById(id);
     }
 
     @Override
@@ -380,7 +386,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     public boolean deleteUser(Integer id) {
         User user = userMapper.selectById(id);
         if (user != null) {
-            // 软删除：更新isDeleted字段为1
             user.setIsDeleted(1);
             user.setUpdatedTime(LocalDateTime.now());
             userMapper.updateById(user);

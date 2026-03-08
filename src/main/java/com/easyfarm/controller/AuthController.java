@@ -3,6 +3,7 @@ package com.easyfarm.controller;
 import com.easyfarm.entity.dto.LoginRequest;
 import com.easyfarm.entity.dto.LoginResponse;
 import com.easyfarm.entity.dto.RegisterRequest;
+import com.easyfarm.entity.vo.CurrentUserVo;
 import com.easyfarm.service.IAuthService;
 import com.easyfarm.common.Result;
 import com.easyfarm.entity.User;
@@ -88,8 +89,8 @@ public class AuthController {
      */
     @GetMapping("/me")
     @Operation(summary = "查询当前用户信息", description = "查询当前登录用户的详细信息")
-    public Result<?> getCurrentUserInfo() {
-        Object userInfo = authService.getCurrentUserInfo();
+    public Result<CurrentUserVo> getCurrentUserInfo() {
+        CurrentUserVo userInfo = authService.getCurrentUserInfo();
         return Result.success(userInfo);
     }
 

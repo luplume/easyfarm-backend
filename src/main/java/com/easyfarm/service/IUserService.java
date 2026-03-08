@@ -3,6 +3,7 @@ package com.easyfarm.service;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.easyfarm.entity.dto.UserDto;
 import com.easyfarm.entity.dto.UserQueryReq;
+import com.easyfarm.entity.vo.CurrentUserVo;
 import com.easyfarm.entity.vo.UserVo;
 import com.easyfarm.entity.User;
 import com.baomidou.mybatisplus.extension.service.IService;
@@ -34,6 +35,13 @@ public interface IUserService extends IService<User> {
      * @return 用户信息
      */
     UserVo getUserById(Integer id);
+
+    /**
+     * 根据id查询当前用户信息
+     * @param id 用户id
+     * @return 当前用户信息
+     */
+    CurrentUserVo getCurrentUserById(Integer id);
 
     /**
      * 新增用户

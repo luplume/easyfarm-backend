@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.easyfarm.entity.dto.LoginRequest;
 import com.easyfarm.entity.dto.LoginResponse;
 import com.easyfarm.entity.dto.RegisterRequest;
+import com.easyfarm.entity.vo.CurrentUserVo;
 import com.easyfarm.service.IAuthService;
 import com.easyfarm.utils.JwtUtils;
 import com.easyfarm.utils.UserContext;
@@ -290,13 +291,13 @@ public class AuthServiceImpl implements IAuthService {
     }
 
     @Override
-    public Object getCurrentUserInfo() throws BusinessException {
+    public CurrentUserVo getCurrentUserInfo() throws BusinessException {
         Integer userId = UserContext.getUserId();
         if (userId == null) {
             throw new BusinessException(201, "用户未登录");
         }
 
-        var userVo = userService.getUserById(userId);
+        CurrentUserVo userVo = userService.getCurrentUserById(userId);
         if (userVo == null) {
             throw new BusinessException(201, "用户不存在");
         }

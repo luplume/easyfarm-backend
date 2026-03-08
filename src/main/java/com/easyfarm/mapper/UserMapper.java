@@ -2,6 +2,7 @@ package com.easyfarm.mapper;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.easyfarm.entity.dto.UserQueryReq;
+import com.easyfarm.entity.vo.CurrentUserVo;
 import com.easyfarm.entity.vo.UserVo;
 import com.easyfarm.entity.User;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
@@ -35,6 +36,11 @@ public interface UserMapper extends BaseMapper<User> {
      * 根据用户ID查询用户信息
      */
     UserVo selectUserById(Integer id);
+
+    /**
+     * 根据用户ID查询当前用户信息
+     */
+    CurrentUserVo selectCurrentUserById(Integer id);
     
     /**
      * 根据用户ID修改用户信息
