@@ -10,11 +10,15 @@ import com.easyfarm.entity.dto.ShopQueryReq;
 import com.easyfarm.entity.vo.ShopVO;
 import com.easyfarm.mapper.ShopMapper;
 import com.easyfarm.service.IFarmerService;
+import com.easyfarm.service.IFileStorageService;
 import com.easyfarm.service.IShopService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easyfarm.utils.UserContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+
+import java.time.LocalDateTime;
 
 /**
  * 店铺服务实现类
@@ -24,6 +28,9 @@ public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop> implements IS
 
     @Autowired
     private IFarmerService farmerService;
+
+    @Autowired
+    private IFileStorageService fileStorageService;
 
     @Override
     public IPage<ShopVO> getShopPage(ShopQueryReq queryReq) {
@@ -61,5 +68,21 @@ public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop> implements IS
         }
 
         return shop;
+    }
+
+    @Override
+    public boolean updateShop(Shop shop) {
+        Shop existingShop = getById(shop.getId());
+        if (existingShop == null) {
+            return false;
+        }
+        
+        if (StringUtils.hasText(existingShop.getAvatar()) 
+                && !existingShop.getAvatar().equals(shop.getAvatar())) {
+            fileStorageService.deleteFile(existingShop.getAvatar());
+        }
+        
+        shop.setUpdatedTime(LocalDateTime.now());
+        return updateById(shop);
     }
 }

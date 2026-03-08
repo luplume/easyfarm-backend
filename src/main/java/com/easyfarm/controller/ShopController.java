@@ -54,7 +54,7 @@ public class ShopController {
     @PutMapping("/update")
     @Operation(summary = "更新店铺", description = "更新店铺信息接口")
     public Result<?> update(@RequestBody Shop shop) {
-        boolean success = shopService.updateById(shop);
+        boolean success = shopService.updateShop(shop);
         if (success) {
             return Result.success("更新成功");
         }

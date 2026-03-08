@@ -50,7 +50,7 @@ public class ProductController {
     @PutMapping("/update")
     @Operation(summary = "更新商品信息", description = "更新商品信息接口")
     public Result<?> update(@RequestBody Product product) {
-        boolean success = productService.updateById(product);
+        boolean success = productService.updateProduct(product);
         if (success) {
             return Result.success("更新成功");
         }

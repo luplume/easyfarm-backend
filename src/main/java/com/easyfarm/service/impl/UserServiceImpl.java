@@ -10,8 +10,10 @@ import com.easyfarm.entity.vo.UserVo;
 import com.easyfarm.mapper.UserMapper;
 import com.easyfarm.service.*;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -39,6 +41,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     
     @Autowired
     private IUserRoleService userRoleService;
+
+    @Autowired
+    private IFileStorageService fileStorageService;
 
     @Override
     public List<UserVo> getUsers(UserQueryReq userQueryReq) {
@@ -122,6 +127,16 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     @Override
     public boolean updateUser(UserDto userDto) {
         // 更新用户基本信息
+        User existingUser = getById(userDto.getId());
+        if (existingUser == null) {
+            return false;
+        }
+        
+        if (StringUtils.hasText(existingUser.getAvatar()) 
+                && !existingUser.getAvatar().equals(userDto.getAvatar())) {
+            fileStorageService.deleteFile(existingUser.getAvatar());
+        }
+        
         User user = convertToUser(userDto);
         int result = userMapper.updateUser(user);
 

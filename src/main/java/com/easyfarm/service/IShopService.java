@@ -37,4 +37,11 @@ public interface IShopService extends IService<Shop> {
      * @return 店铺信息
      */
     ShopVO getMyShop();
+
+    /**
+     * 更新店铺信息
+     * @param shop 店铺信息
+     * @return 更新结果
+     */
+    boolean updateShop(Shop shop);
 }

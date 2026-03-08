@@ -69,7 +69,7 @@ public class FarmerController {
     @PutMapping("/update")
     @Operation(summary = "更新农户信息", description = "更新农户信息接口")
     public Result<?> update(@RequestBody Farmer farmer) {
-        boolean success = farmerService.updateById(farmer);
+        boolean success = farmerService.updateFarmer(farmer);
         if (success) {
             return Result.success("更新成功");
         }

@@ -11,6 +11,7 @@ import com.easyfarm.entity.dto.ProductQueryReq;
 import com.easyfarm.entity.vo.ProductVO;
 import com.easyfarm.mapper.ProductMapper;
 import com.easyfarm.service.IFarmerService;
+import com.easyfarm.service.IFileStorageService;
 import com.easyfarm.service.IProductCategoryService;
 import com.easyfarm.service.IProductService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -20,9 +21,12 @@ import com.easyfarm.utils.ProductCodeGenerator;
 import com.easyfarm.utils.UserContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -44,6 +48,9 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
 
     @Autowired
     private IShopService shopService;
+
+    @Autowired
+    private IFileStorageService fileStorageService;
 
     @Override
     public IPage<ProductVO> getProductPage(ProductQueryReq queryReq) {
@@ -175,5 +182,73 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         String prefix = Constants.PRODUCT_CODE_PREFIX + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         String maxCode = baseMapper.selectMaxProductCodeByPrefix(prefix);
         return ProductCodeGenerator.generate(maxCode);
+    }
+
+    @Override
+    public boolean updateProduct(Product product) {
+        Product existingProduct = getById(product.getId());
+        if (existingProduct == null) {
+            return false;
+        }
+        
+        if (StringUtils.hasText(existingProduct.getCoverImage()) 
+                && !existingProduct.getCoverImage().equals(product.getCoverImage())) {
+            fileStorageService.deleteFile(existingProduct.getCoverImage());
+        }
+        
+        deleteRemovedSliderImages(existingProduct.getSliderImages(), product.getSliderImages());
+        
+        product.setUpdatedTime(LocalDateTime.now());
+        return updateById(product);
+    }
+
+    /**
+     * 删除被移除的轮播图图片
+     * @param oldImages 旧的图片列表字符串
+     * @param newImages 新的图片列表字符串
+     */
+    private void deleteRemovedSliderImages(String oldImages, String newImages) {
+        List<String> oldImageList = parseImageList(oldImages);
+        List<String> newImageList = parseImageList(newImages);
+        
+        for (String oldImage : oldImageList) {
+            if (!newImageList.contains(oldImage)) {
+                fileStorageService.deleteFile(oldImage);
+            }
+        }
+    }
+
+    /**
+     * 解析图片列表字符串
+     * @param images 图片列表字符串，格式如 "[url1, url2]" 或 "url1, url2"
+     * @return 图片URL列表
+     */
+    private List<String> parseImageList(String images) {
+        if (!StringUtils.hasText(images)) {
+            return new ArrayList<>();
+        }
+        
+        try {
+            String cleaned = images.trim();
+            if (cleaned.startsWith("[") && cleaned.endsWith("]")) {
+                cleaned = cleaned.substring(1, cleaned.length() - 1);
+            }
+            
+            List<String> result = new ArrayList<>();
+            if (cleaned.isEmpty()) {
+                return result;
+            }
+            
+            String[] parts = cleaned.split(",");
+            for (String part : parts) {
+                String url = part.trim().replace("\"", "");
+                if (StringUtils.hasText(url)) {
+                    result.add(url);
+                }
+            }
+            return result;
+        } catch (Exception e) {
+            return new ArrayList<>();
+        }
     }
 }

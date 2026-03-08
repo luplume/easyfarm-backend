@@ -7,6 +7,7 @@ import com.easyfarm.mapper.FarmerMapper;
 import com.easyfarm.mapper.UserRoleMapper;
 import com.easyfarm.service.IFarmerService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.easyfarm.service.IFileStorageService;
 import com.easyfarm.utils.UserContext;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -25,9 +26,11 @@ import java.time.LocalDateTime;
 public class FarmerServiceImpl extends ServiceImpl<FarmerMapper, Farmer> implements IFarmerService {
 
     private final UserRoleMapper userRoleMapper;
+    private final IFileStorageService fileStorageService;
 
-    public FarmerServiceImpl(UserRoleMapper userRoleMapper) {
+    public FarmerServiceImpl(UserRoleMapper userRoleMapper, IFileStorageService fileStorageService) {
         this.userRoleMapper = userRoleMapper;
+        this.fileStorageService = fileStorageService;
     }
 
     @Override
@@ -80,6 +83,10 @@ public class FarmerServiceImpl extends ServiceImpl<FarmerMapper, Farmer> impleme
                 throw new BusinessException(201, "您的认证已被禁用，请联系管理员");
             case 0:
             case 3:
+                if (StringUtils.hasText(existingFarmer.getCertificationImage()) 
+                        && !existingFarmer.getCertificationImage().equals(farmer.getCertificationImage())) {
+                    fileStorageService.deleteFile(existingFarmer.getCertificationImage());
+                }
                 farmer.setId(existingFarmer.getId());
                 farmer.setStatus(Constants.FARMER_STATUS_AUDITING);
                 farmer.setCreatedTime(existingFarmer.getCreatedTime());
@@ -134,5 +141,21 @@ public class FarmerServiceImpl extends ServiceImpl<FarmerMapper, Farmer> impleme
         }
 
         return updated;
+    }
+
+    @Override
+    public boolean updateFarmer(Farmer farmer) {
+        Farmer existingFarmer = getById(farmer.getId());
+        if (existingFarmer == null) {
+            return false;
+        }
+        
+        if (StringUtils.hasText(existingFarmer.getCertificationImage()) 
+                && !existingFarmer.getCertificationImage().equals(farmer.getCertificationImage())) {
+            fileStorageService.deleteFile(existingFarmer.getCertificationImage());
+        }
+        
+        farmer.setUpdatedTime(LocalDateTime.now());
+        return updateById(farmer);
     }
 }

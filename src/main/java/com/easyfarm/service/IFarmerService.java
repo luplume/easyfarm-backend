@@ -35,4 +35,11 @@ public interface IFarmerService extends IService<Farmer> {
      * @throws BusinessException 业务异常
      */
     boolean audit(Integer id, Integer status, String remark) throws BusinessException;
+
+    /**
+     * 更新农户信息
+     * @param farmer 农户信息
+     * @return 更新结果
+     */
+    boolean updateFarmer(Farmer farmer);
 }

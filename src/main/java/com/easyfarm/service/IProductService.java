@@ -24,4 +24,11 @@ public interface IProductService extends IService<Product> {
      * @return 是否成功
      */
     boolean addProduct(Product product);
+
+    /**
+     * 更新商品信息
+     * @param product 商品信息
+     * @return 更新结果
+     */
+    boolean updateProduct(Product product);
 }
