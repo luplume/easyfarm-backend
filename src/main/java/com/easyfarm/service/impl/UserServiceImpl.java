@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.easyfarm.entity.*;
+import com.easyfarm.entity.dto.UpdateCurrentUserReq;
+import com.easyfarm.entity.dto.UpdatePasswordReq;
 import com.easyfarm.entity.dto.UserDto;
 import com.easyfarm.entity.dto.UserQueryReq;
 import com.easyfarm.entity.vo.CurrentUserVo;
@@ -13,7 +15,9 @@ import com.easyfarm.service.*;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easyfarm.common.BusinessException;
 import com.easyfarm.common.Constants;
+import com.easyfarm.utils.UserContext;
 
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -59,8 +63,18 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     }
 
     @Override
-    public CurrentUserVo getCurrentUserById(Integer id) {
-        return userMapper.selectCurrentUserById(id);
+    public CurrentUserVo getCurrentUserInfo() throws BusinessException {
+        Integer userId = UserContext.getUserId();
+        if (userId == null) {
+            throw new BusinessException(201, "用户未登录");
+        }
+
+        CurrentUserVo userVo = userMapper.selectCurrentUserById(userId);
+        if (userVo == null) {
+            throw new BusinessException(201, "用户不存在");
+        }
+
+        return userVo;
     }
 
     @Override
@@ -171,6 +185,61 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         }
 
         intelligentlyUpdateRolesAndExtensions(userDto);
+    }
+
+    @Override
+    public void updateCurrentUser(UpdateCurrentUserReq req) throws BusinessException {
+        Integer userId = UserContext.getUserId();
+        if (userId == null) {
+            throw new BusinessException(201, "用户未登录");
+        }
+
+        User currentUser = this.getById(userId);
+        if (currentUser == null) {
+            throw new BusinessException(201, "用户不存在");
+        }
+
+        if (StringUtils.hasText(req.getUsername()) && !req.getUsername().equals(currentUser.getUsername())) {
+            LambdaQueryWrapper<User> queryWrapper = new LambdaQueryWrapper<>();
+            queryWrapper.eq(User::getUsername, req.getUsername());
+            queryWrapper.ne(User::getId, userId);
+            if (this.count(queryWrapper) > 0) {
+                throw new BusinessException(201, "用户名已存在");
+            }
+        }
+
+        BeanUtils.copyProperties(req, currentUser);
+        currentUser.setUpdatedTime(LocalDateTime.now());
+
+        boolean updated = this.updateById(currentUser);
+        if (!updated) {
+            throw new BusinessException(201, "用户信息修改失败");
+        }
+    }
+
+    @Override
+    public void updatePassword(UpdatePasswordReq req) throws BusinessException {
+        Integer userId = UserContext.getUserId();
+        if (userId == null) {
+            throw new BusinessException(201, "用户未登录");
+        }
+
+        User user = this.getById(userId);
+        if (user == null) {
+            throw new BusinessException(201, "用户不存在");
+        }
+
+        if (!passwordEncoder.matches(req.getOldPassword(), user.getPassword())) {
+            throw new BusinessException(201, "旧密码错误");
+        }
+
+        user.setPassword(passwordEncoder.encode(req.getNewPassword()));
+        user.setUpdatedTime(LocalDateTime.now());
+
+        boolean updated = this.updateById(user);
+        if (!updated) {
+            throw new BusinessException(201, "密码修改失败");
+        }
     }
 
     /**

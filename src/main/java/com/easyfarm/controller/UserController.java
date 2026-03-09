@@ -2,8 +2,11 @@ package com.easyfarm.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.easyfarm.common.Result;
+import com.easyfarm.entity.dto.UpdateCurrentUserReq;
+import com.easyfarm.entity.dto.UpdatePasswordReq;
 import com.easyfarm.entity.dto.UserDto;
 import com.easyfarm.entity.dto.UserQueryReq;
+import com.easyfarm.entity.vo.CurrentUserVo;
 import com.easyfarm.entity.vo.UserVo;
 import com.easyfarm.service.IUserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -51,6 +54,26 @@ public class UserController {
     @Operation(summary = "删除用户", description = "删除用户接口")
     public Result<Void> delete(@PathVariable Integer id) {
         userService.deleteUser(id);
+        return Result.success();
+    }
+
+    @GetMapping("/me")
+    @Operation(summary = "获取当前用户信息", description = "获取当前登录用户的详细信息")
+    public Result<CurrentUserVo> getCurrentUser() {
+        return Result.success(userService.getCurrentUserInfo());
+    }
+
+    @PutMapping("/me")
+    @Operation(summary = "更新当前用户信息", description = "更新当前登录用户的详细信息")
+    public Result<Void> updateCurrentUser(@Valid @RequestBody UpdateCurrentUserReq request) {
+        userService.updateCurrentUser(request);
+        return Result.success();
+    }
+
+    @PutMapping("/me/password")
+    @Operation(summary = "修改当前用户密码", description = "修改当前登录用户的密码")
+    public Result<Void> updatePassword(@Valid @RequestBody UpdatePasswordReq request) {
+        userService.updatePassword(request);
         return Result.success();
     }
 }
