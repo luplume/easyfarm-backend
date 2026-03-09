@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.easyfarm.entity.dto.LoginRequest;
 import com.easyfarm.entity.dto.LoginResponse;
 import com.easyfarm.entity.dto.RegisterRequest;
+import com.easyfarm.entity.dto.UpdateCurrentUserReq;
+import com.easyfarm.entity.dto.UpdatePasswordReq;
 import com.easyfarm.entity.vo.CurrentUserVo;
 import com.easyfarm.entity.vo.LoginUserVo;
 import com.easyfarm.service.IAuthService;
@@ -12,6 +14,7 @@ import com.easyfarm.utils.UserContext;
 import com.easyfarm.common.BusinessException;
 import com.easyfarm.entity.User;
 import com.easyfarm.service.IUserService;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -24,9 +27,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-/**
- * 认证服务实现类
- */
 @Service
 public class AuthServiceImpl implements IAuthService {
 
@@ -63,48 +63,35 @@ public class AuthServiceImpl implements IAuthService {
 
     @Override
     public LoginResponse login(LoginRequest loginRequest) {
-        // 验证参数
-        if (!StringUtils.hasText(loginRequest.getUsername()) || !StringUtils.hasText(loginRequest.getPassword())) {
-            throw new BusinessException(201, "用户名和密码不能为空");
-        }
-
         String username = loginRequest.getUsername();
 
-        // 检查用户是否被锁定
         if (isUserLocked(username)) {
             throw new BusinessException(201, "登录失败次数过多，请" + lockTimeMinutes + "分钟后再试");
         }
 
-        // 查询用户
         LambdaQueryWrapper<User> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(User::getUsername, username);
         User user = userService.getOne(queryWrapper);
 
-        // 验证用户是否存在
         if (user == null) {
             recordLoginAttempt(username);
             throw new BusinessException(201, "用户不存在");
         }
 
-        // 验证用户状态
         if (user.getStatus() == 0) {
             throw new BusinessException(201, "账号已禁用");
         }
 
-        // 验证密码
         if (!passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())) {
             recordLoginAttempt(username);
             throw new BusinessException(201, "密码错误");
         }
 
-        // 登录成功，重置登录失败次数
         resetLoginAttempts(username);
 
-        // 更新最后登录时间
         user.setLastLoginTime(LocalDateTime.now());
         userService.updateById(user);
 
-        // 生成token
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", user.getId());
         claims.put("username", user.getUsername());
@@ -121,61 +108,45 @@ public class AuthServiceImpl implements IAuthService {
     }
 
     @Override
-    public boolean register(RegisterRequest registerRequest) {
-        // 验证参数
-        if (!StringUtils.hasText(registerRequest.getUsername()) || !StringUtils.hasText(registerRequest.getPassword())) {
-            throw new BusinessException(201, "用户名和密码不能为空");
-        }
-
-        // 检查用户名是否已存在
+    public void register(RegisterRequest registerRequest) {
         LambdaQueryWrapper<User> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(User::getUsername, registerRequest.getUsername());
         if (userService.count(queryWrapper) > 0) {
             throw new BusinessException(201, "用户名已存在");
         }
 
-        // 创建新用户
         User user = new User();
         user.setUsername(registerRequest.getUsername());
         user.setPassword(passwordEncoder.encode(registerRequest.getPassword()));
         user.setPhone(registerRequest.getPhone());
         user.setEmail(registerRequest.getEmail());
-        user.setStatus(1); // 默认启用
+        user.setStatus(1);
         user.setCreatedTime(LocalDateTime.now());
         user.setUpdatedTime(LocalDateTime.now());
         user.setIsDeleted(0);
 
-        // 保存用户
-        boolean saved = userService.save(user);
-        if (!saved) {
+        if (!userService.save(user)) {
             throw new BusinessException(201, "注册失败，请稍后重试");
         }
-
-        return true;
     }
 
     @Override
     public LoginResponse refreshToken(String refreshToken) {
-        // 验证refreshToken是否有效
         if (!jwtUtils.validateToken(refreshToken)) {
             throw new BusinessException(201, "刷新令牌无效");
         }
 
-        // 检查refreshToken是否在黑名单中
         if (isTokenInBlacklist(refreshToken)) {
             throw new BusinessException(201, "刷新令牌已被注销");
         }
 
-        // 检查是否为刷新令牌
         String tokenType = (String) jwtUtils.getClaimFromToken(refreshToken, "type");
         if (!"refresh".equals(tokenType)) {
             throw new BusinessException(201, "请使用刷新令牌");
         }
 
-        // 从refreshToken中获取用户名
         String username = jwtUtils.getSubjectFromToken(refreshToken);
 
-        // 查询用户
         LambdaQueryWrapper<User> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(User::getUsername, username);
         User user = userService.getOne(queryWrapper);
@@ -184,7 +155,6 @@ public class AuthServiceImpl implements IAuthService {
             throw new BusinessException(201, "用户不存在");
         }
 
-        // 将旧的refreshToken加入黑名单
         try {
             long expiration = jwtUtils.parseToken(refreshToken).getExpiration().getTime() - System.currentTimeMillis();
             if (expiration > 0) {
@@ -195,11 +165,9 @@ public class AuthServiceImpl implements IAuthService {
                         TimeUnit.MILLISECONDS
                 );
             }
-        } catch (Exception e) {
-            // 忽略解析错误
+        } catch (Exception ignored) {
         }
 
-        // 生成新token
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", user.getId());
         claims.put("username", user.getUsername());
@@ -216,7 +184,7 @@ public class AuthServiceImpl implements IAuthService {
     }
 
     @Override
-    public boolean logout() throws BusinessException {
+    public void logout() throws BusinessException {
         Integer userId = UserContext.getUserId();
         if (userId == null) {
             throw new BusinessException(201, "用户未登录");
@@ -226,7 +194,6 @@ public class AuthServiceImpl implements IAuthService {
         if (StringUtils.hasText(token)) {
             long expiration = jwtUtils.parseToken(token).getExpiration().getTime() - System.currentTimeMillis();
             if (expiration > 0) {
-                // 将token存入Redis黑名单
                 redisTemplate.opsForValue().set(
                         TOKEN_BLACKLIST_PREFIX + token,
                         "",
@@ -235,7 +202,76 @@ public class AuthServiceImpl implements IAuthService {
                 );
             }
         }
-        return true;
+    }
+
+    @Override
+    public CurrentUserVo getCurrentUserInfo() throws BusinessException {
+        Integer userId = UserContext.getUserId();
+        if (userId == null) {
+            throw new BusinessException(201, "用户未登录");
+        }
+
+        CurrentUserVo userVo = userService.getCurrentUserById(userId);
+        if (userVo == null) {
+            throw new BusinessException(201, "用户不存在");
+        }
+
+        return userVo;
+    }
+
+    @Override
+    public void updateCurrentUser(UpdateCurrentUserReq req) throws BusinessException {
+        Integer userId = UserContext.getUserId();
+        if (userId == null) {
+            throw new BusinessException(201, "用户未登录");
+        }
+
+        User currentUser = userService.getById(userId);
+        if (currentUser == null) {
+            throw new BusinessException(201, "用户不存在");
+        }
+
+        if (StringUtils.hasText(req.getUsername()) && !req.getUsername().equals(currentUser.getUsername())) {
+            LambdaQueryWrapper<User> queryWrapper = new LambdaQueryWrapper<>();
+            queryWrapper.eq(User::getUsername, req.getUsername());
+            queryWrapper.ne(User::getId, userId);
+            if (userService.count(queryWrapper) > 0) {
+                throw new BusinessException(201, "用户名已存在");
+            }
+        }
+
+        BeanUtils.copyProperties(req, currentUser);
+        currentUser.setUpdatedTime(LocalDateTime.now());
+
+        boolean updated = userService.updateById(currentUser);
+        if (!updated) {
+            throw new BusinessException(201, "用户信息修改失败");
+        }
+    }
+
+    @Override
+    public void updatePassword(UpdatePasswordReq req) throws BusinessException {
+        Integer userId = UserContext.getUserId();
+        if (userId == null) {
+            throw new BusinessException(201, "用户未登录");
+        }
+
+        User user = userService.getById(userId);
+        if (user == null) {
+            throw new BusinessException(201, "用户不存在");
+        }
+
+        if (!passwordEncoder.matches(req.getOldPassword(), user.getPassword())) {
+            throw new BusinessException(201, "旧密码错误");
+        }
+
+        user.setPassword(passwordEncoder.encode(req.getNewPassword()));
+        user.setUpdatedTime(LocalDateTime.now());
+
+        boolean updated = userService.updateById(user);
+        if (!updated) {
+            throw new BusinessException(201, "密码修改失败");
+        }
     }
 
     /**
@@ -287,71 +323,6 @@ public class AuthServiceImpl implements IAuthService {
     public boolean isTokenInBlacklist(String token) {
         String blacklistKey = TOKEN_BLACKLIST_PREFIX + token;
         return redisTemplate.hasKey(blacklistKey);
-    }
-
-    @Override
-    public CurrentUserVo getCurrentUserInfo() throws BusinessException {
-        Integer userId = UserContext.getUserId();
-        if (userId == null) {
-            throw new BusinessException(201, "用户未登录");
-        }
-
-        CurrentUserVo userVo = userService.getCurrentUserById(userId);
-        if (userVo == null) {
-            throw new BusinessException(201, "用户不存在");
-        }
-
-        return userVo;
-    }
-
-    @Override
-    public boolean updateCurrentUser(User user) throws BusinessException {
-        Integer userId = UserContext.getUserId();
-        if (userId == null) {
-            throw new BusinessException(201, "用户未登录");
-        }
-
-        User currentUser = userService.getById(userId);
-        if (currentUser == null) {
-            throw new BusinessException(201, "用户不存在");
-        }
-
-        user.setId(currentUser.getId());
-        user.setUpdatedTime(LocalDateTime.now());
-
-        boolean updated = userService.updateById(user);
-        if (!updated) {
-            throw new BusinessException(201, "用户信息修改失败");
-        }
-
-        return true;
-    }
-
-    @Override
-    public boolean updatePassword(String oldPassword, String newPassword) throws BusinessException {
-        Integer userId = UserContext.getUserId();
-        if (userId == null) {
-            throw new BusinessException(201, "用户未登录");
-        }
-
-        User user = userService.getById(userId);
-        if (user == null) {
-            throw new BusinessException(201, "用户不存在");
-        }
-
-        if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
-            throw new BusinessException(201, "旧密码错误");
-        }
-
-        user.setPassword(passwordEncoder.encode(newPassword));
-        user.setUpdatedTime(LocalDateTime.now());
-
-        boolean updated = userService.updateById(user);
-        if (!updated) {
-            throw new BusinessException(201, "密码修改失败");
-        }
-
-        return true;
     }
 
     private LoginUserVo convertToLoginUserVo(User user) {

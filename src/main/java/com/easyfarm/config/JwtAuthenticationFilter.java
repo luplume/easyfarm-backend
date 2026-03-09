@@ -1,7 +1,7 @@
 package com.easyfarm.config;
 
 import com.easyfarm.entity.LoginUser;
-import com.easyfarm.service.impl.AuthServiceImpl;
+import com.easyfarm.service.ITokenService;
 import com.easyfarm.utils.JwtUtils;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
@@ -37,7 +37,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private JwtUtils jwtUtils;
 
     @Autowired
-    private AuthServiceImpl authService;
+    private ITokenService tokenService;
 
     /**
      * Header名称
@@ -109,12 +109,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
      * @return 是否有效
      */
     private boolean validateToken(String token) {
-        // 检查token是否在黑名单中
-        if (authService.isTokenInBlacklist(token)) {
+        if (tokenService.isTokenInBlacklist(token)) {
             logger.warn("Token在黑名单中: {}", token);
             return false;
         }
-        // 验证token是否过期
         return jwtUtils.validateToken(token);
     }
 }

@@ -3,13 +3,11 @@ package com.easyfarm.service;
 import com.easyfarm.entity.dto.LoginRequest;
 import com.easyfarm.entity.dto.LoginResponse;
 import com.easyfarm.entity.dto.RegisterRequest;
+import com.easyfarm.entity.dto.UpdateCurrentUserReq;
+import com.easyfarm.entity.dto.UpdatePasswordReq;
 import com.easyfarm.common.BusinessException;
-import com.easyfarm.entity.User;
 import com.easyfarm.entity.vo.CurrentUserVo;
 
-/**
- * 认证服务接口
- */
 public interface IAuthService {
 
     /**
@@ -22,26 +20,26 @@ public interface IAuthService {
 
     /**
      * 用户注册
+     *
      * @param registerRequest 注册请求
-     * @return 注册结果
      * @throws BusinessException 业务异常
      */
-    boolean register(RegisterRequest registerRequest) throws BusinessException;
+    void register(RegisterRequest registerRequest) throws BusinessException;
 
     /**
-     * 刷新token
-     * @param token 旧token
-     * @return 新token和刷新token
+     * 刷新令牌
+     * @param token 访问令牌
+     * @return 访问令牌和刷新令牌
      * @throws BusinessException 业务异常
      */
     LoginResponse refreshToken(String token) throws BusinessException;
 
     /**
      * 登出
-     * @return 登出结果
+     *
      * @throws BusinessException 业务异常
      */
-    boolean logout() throws BusinessException;
+    void logout() throws BusinessException;
 
 
     /**
@@ -52,19 +50,16 @@ public interface IAuthService {
     CurrentUserVo getCurrentUserInfo() throws BusinessException;
 
     /**
-     * 修改当前用户信息
-     * @param user 用户信息
-     * @return 修改结果
+     * 更新当前用户信息
+     * @param req 修改信息
      * @throws BusinessException 业务异常
      */
-    boolean updateCurrentUser(User user) throws BusinessException;
+    void updateCurrentUser(UpdateCurrentUserReq req) throws BusinessException;
 
     /**
      * 修改当前用户密码
-     * @param oldPassword 旧密码
-     * @param newPassword 新密码
-     * @return 修改结果
+     * @param req 修改信息
      * @throws BusinessException 业务异常
      */
-    boolean updatePassword(String oldPassword, String newPassword) throws BusinessException;
+    void updatePassword(UpdatePasswordReq req) throws BusinessException;
 }
