@@ -1,13 +1,17 @@
 package com.easyfarm.entity.dto;
 
-import com.easyfarm.entity.ShoppingCart;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.io.Serializable;
+
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class ShoppingCartQueryReq extends PageDto<ShoppingCart> {
+@Schema(description = "购物车查询请求")
+public class ShoppingCartQueryReq extends PageDto implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     @Schema(description = "关联消费者表ID")
     private Integer consumerId;

@@ -5,16 +5,15 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.springframework.format.annotation.DateTimeFormat;
 
+import java.io.Serializable;
 import java.time.LocalDate;
 
-/**
- * 角色查询请求Dto
- * @author luplume
- * @since 2026-02-03
- */
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class RoleQueryReq extends PageDto<RoleQueryReq>{
+@Schema(description = "角色查询请求")
+public class RoleQueryReq extends PageDto implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     @Schema(description = "角色名称")
     private String roleName;

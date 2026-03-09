@@ -1,13 +1,17 @@
 package com.easyfarm.entity.dto;
 
-import com.easyfarm.entity.Address;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.io.Serializable;
+
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class AddressQueryReq extends PageDto<Address> {
+@Schema(description = "地址查询请求")
+public class AddressQueryReq extends PageDto implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     @Schema(description = "关联消费者表ID")
     private Integer consumerId;

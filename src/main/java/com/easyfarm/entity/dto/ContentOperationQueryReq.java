@@ -1,13 +1,17 @@
 package com.easyfarm.entity.dto;
 
-import com.easyfarm.entity.ContentOperation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.io.Serializable;
+
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class ContentOperationQueryReq extends PageDto<ContentOperation> {
+@Schema(description = "内容运营查询请求")
+public class ContentOperationQueryReq extends PageDto implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     @Schema(description = "标题")
     private String title;

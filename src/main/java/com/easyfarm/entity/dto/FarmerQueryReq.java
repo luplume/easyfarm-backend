@@ -1,18 +1,17 @@
 package com.easyfarm.entity.dto;
 
-import com.easyfarm.entity.Farmer;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import java.util.List;
 
-/**
- * 农户查询请求Dto
- */
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class FarmerQueryReq extends PageDto<Farmer> {
+@Schema(description = "农户查询请求")
+public class FarmerQueryReq extends PageDto {
+
+    private static final long serialVersionUID = 1L;
 
     @Schema(description = "真实姓名")
     private String realName;

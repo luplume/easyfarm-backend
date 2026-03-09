@@ -11,8 +11,11 @@ import com.easyfarm.entity.vo.UserVo;
 import com.easyfarm.mapper.UserMapper;
 import com.easyfarm.service.*;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.easyfarm.common.BusinessException;
+import com.easyfarm.common.Constants;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -20,11 +23,6 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import com.easyfarm.common.Constants;
-
-/**
- * 用户服务实现类
- */
 @Service
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IUserService {
 
@@ -46,16 +44,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     @Autowired
     private IFileStorageService fileStorageService;
 
-    @Override
-    public List<UserVo> getUsers(UserQueryReq userQueryReq) {
-        return userMapper.selectUsers(userQueryReq);
-    }
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     @Override
     public IPage<UserVo> getUsersByPage(UserQueryReq userQueryReq) {
-        // 创建分页对象
         Page<UserVo> page = new Page<>(userQueryReq.getCurrent(), userQueryReq.getSize());
-        // 执行分页查询
         return userMapper.selectUsersByPage(page, userQueryReq);
     }
 
@@ -70,72 +64,91 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     }
 
     @Override
-    public boolean addUser(UserDto userDto) {
-        // 创建User实体
+    public void addUser(UserDto userDto) {
+        LambdaQueryWrapper<User> usernameWrapper = new LambdaQueryWrapper<>();
+        usernameWrapper.eq(User::getUsername, userDto.getUsername());
+        if (this.count(usernameWrapper) > 0) {
+            throw new BusinessException(201, "用户名已存在");
+        }
+
+        LambdaQueryWrapper<User> phoneWrapper = new LambdaQueryWrapper<>();
+        phoneWrapper.eq(User::getPhone, userDto.getPhone());
+        if (this.count(phoneWrapper) > 0) {
+            throw new BusinessException(201, "手机号已被注册");
+        }
+
         User user = new User();
         user.setUsername(userDto.getUsername());
         user.setPhone(userDto.getPhone());
         user.setEmail(userDto.getEmail());
         user.setAvatar(userDto.getAvatar());
-        user.setPassword("123456"); // 默认密码
-        user.setStatus(userDto.getStatus() != null ? userDto.getStatus() : 1); // 默认启用状态
+        user.setPassword(passwordEncoder.encode("123456"));
+        user.setStatus(userDto.getStatus() != null ? userDto.getStatus() : 1);
         user.setCreatedTime(LocalDateTime.now());
         user.setUpdatedTime(LocalDateTime.now());
+        user.setIsDeleted(0);
         
-        int result = userMapper.insert(user);
+        if (!this.save(user)) {
+            throw new BusinessException(201, "用户创建失败");
+        }
         
-        if (result > 0) {
-            // 获取用户ID
-            Integer userId = user.getId();
-            // 获取手机号尾号
-            String phone = userDto.getPhone();
-            String phoneSuffix = phone.substring(phone.length() - 4);
+        Integer userId = user.getId();
+        String phone = userDto.getPhone();
+        String phoneSuffix = phone.substring(phone.length() - 4);
 
-            // 默认创建消费者记录
-            Consumer consumer = new Consumer();
-            consumer.setUserId(userId);
-            consumer.setNickname("生活家" + phoneSuffix);
-            // 转换性别：男->1，女->2，其他->0
-            Integer gender = "男".equals(userDto.getGender()) ? 1 : ("女".equals(userDto.getGender()) ? 2 : 0);
-            consumer.setGender(gender);
-            consumerService.save(consumer);
-            
-            // 插入默认的消费者角色关联记录
-            UserRole consumerRole = new UserRole();
-            consumerRole.setUserId(userId);
-            consumerRole.setRoleId(Constants.ROLE_CONSUMER_ID);
-            userRoleService.save(consumerRole);
-            
-            // 如果选择了农户角色，则创建农户记录和角色关联记录
-            if (userDto.getRoleIds() != null) {
-                for (Integer roleId : userDto.getRoleIds()) {
-                    if (Constants.ROLE_FARMER_ID.equals(roleId)) {
-                        // 创建农户记录
-                        Farmer farmer = new Farmer();
-                        farmer.setUserId(userId);
-                        farmer.setStatus(Constants.FARMER_STATUS_PENDING); // 默认未认证
-                        farmerService.save(farmer);
-                        
-                        // 插入农户角色关联记录
-                        UserRole farmerRole = new UserRole();
-                        farmerRole.setUserId(userId);
-                        farmerRole.setRoleId(Constants.ROLE_FARMER_ID);
-                        userRoleService.save(farmerRole);
-                        break;
-                    }
+        Consumer consumer = new Consumer();
+        consumer.setUserId(userId);
+        consumer.setNickname("生活家" + phoneSuffix);
+        Integer gender = "男".equals(userDto.getGender()) ? 1 : ("女".equals(userDto.getGender()) ? 2 : 0);
+        consumer.setGender(gender);
+        consumerService.save(consumer);
+        
+        UserRole consumerRole = new UserRole();
+        consumerRole.setUserId(userId);
+        consumerRole.setRoleId(Constants.ROLE_CONSUMER_ID);
+        userRoleService.save(consumerRole);
+        
+        if (userDto.getRoleIds() != null) {
+            for (Integer roleId : userDto.getRoleIds()) {
+                if (Constants.ROLE_FARMER_ID.equals(roleId)) {
+                    Farmer farmer = new Farmer();
+                    farmer.setUserId(userId);
+                    farmer.setStatus(Constants.FARMER_STATUS_AUDITING);
+                    farmerService.save(farmer);
+                    
+                    UserRole farmerRole = new UserRole();
+                    farmerRole.setUserId(userId);
+                    farmerRole.setRoleId(Constants.ROLE_FARMER_ID);
+                    userRoleService.save(farmerRole);
+                    break;
                 }
             }
         }
-        
-        return result > 0;
     }
 
     @Override
-    public boolean updateUser(UserDto userDto) {
-        // 更新用户基本信息
-        User existingUser = getById(userDto.getId());
+    public void updateUser(UserDto userDto) {
+        User existingUser = this.getById(userDto.getId());
         if (existingUser == null) {
-            return false;
+            throw new BusinessException(201, "用户不存在");
+        }
+        
+        if (StringUtils.hasText(userDto.getUsername()) && !userDto.getUsername().equals(existingUser.getUsername())) {
+            LambdaQueryWrapper<User> usernameWrapper = new LambdaQueryWrapper<>();
+            usernameWrapper.eq(User::getUsername, userDto.getUsername())
+                    .ne(User::getId, userDto.getId());
+            if (this.count(usernameWrapper) > 0) {
+                throw new BusinessException(201, "用户名已存在");
+            }
+        }
+
+        if (StringUtils.hasText(userDto.getPhone()) && !userDto.getPhone().equals(existingUser.getPhone())) {
+            LambdaQueryWrapper<User> phoneWrapper = new LambdaQueryWrapper<>();
+            phoneWrapper.eq(User::getPhone, userDto.getPhone())
+                    .ne(User::getId, userDto.getId());
+            if (this.count(phoneWrapper) > 0) {
+                throw new BusinessException(201, "手机号已被其他用户使用");
+            }
         }
         
         if (StringUtils.hasText(existingUser.getAvatar()) 
@@ -143,23 +156,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
             fileStorageService.deleteFile(existingUser.getAvatar());
         }
         
-        User user = convertToUser(userDto);
-        int result = userMapper.updateUser(user);
-
-        if (result > 0) {
-            // 更新角色和扩展信息
-            intelligentlyUpdateRolesAndExtensions(userDto);
-        }
-
-        return result > 0;
-    }
-
-    /**
-     * 转换UserDto为User实体
-     * @param userDto 用户信息
-     * @return User实体
-     */
-    private User convertToUser(UserDto userDto) {
         User user = new User();
         user.setId(userDto.getId());
         user.setUsername(userDto.getUsername());
@@ -168,11 +164,17 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         user.setAvatar(userDto.getAvatar());
         user.setStatus(userDto.getStatus());
         user.setUpdatedTime(LocalDateTime.now());
-        return user;
+        
+        int result = userMapper.updateUser(user);
+        if (result <= 0) {
+            throw new BusinessException(201, "用户信息更新失败");
+        }
+
+        intelligentlyUpdateRolesAndExtensions(userDto);
     }
 
     /**
-     * 智能更新角色和扩展信息
+     * 智能更新用户角色和扩展信息
      * @param userDto 用户信息
      */
     private void intelligentlyUpdateRolesAndExtensions(UserDto userDto) {
@@ -242,7 +244,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
             return;
         }
 
-        // 删除角色关联记录
         LambdaQueryWrapper<UserRole> deleteWrapper = new LambdaQueryWrapper<>();
         deleteWrapper.eq(UserRole::getUserId, userId)
                 .in(UserRole::getRoleId, rolesToRemove);
@@ -251,17 +252,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         // 根据删除的角色清理对应的扩展信息
         for (Integer roleId : rolesToRemove) {
             if (Constants.ROLE_CONSUMER_ID.equals(roleId)) {
-                // 删除消费者记录
                 LambdaQueryWrapper<Consumer> consumerWrapper = new LambdaQueryWrapper<>();
                 consumerWrapper.eq(Consumer::getUserId, userId);
                 consumerService.remove(consumerWrapper);
             } else if (Constants.ROLE_FARMER_ID.equals(roleId)) {
-                // 删除农户记录
                 LambdaQueryWrapper<Farmer> farmerWrapper = new LambdaQueryWrapper<>();
                 farmerWrapper.eq(Farmer::getUserId, userId);
                 farmerService.remove(farmerWrapper);
             } else if (Constants.ROLE_ADMIN_ID.equals(roleId) || Constants.ROLE_SUPER_ID.equals(roleId)) {
-                // 删除管理员记录
                 LambdaQueryWrapper<Admin> adminWrapper = new LambdaQueryWrapper<>();
                 adminWrapper.eq(Admin::getUserId, userId);
                 adminService.remove(adminWrapper);
@@ -280,7 +278,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         }
 
         for (Integer roleId : rolesToAdd) {
-            // 创建角色关联记录
             createUserRole(userDto.getId(), roleId);
 
             // 创建对应的扩展信息
@@ -313,7 +310,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         Consumer consumer = new Consumer();
         consumer.setUserId(userDto.getId());
         consumer.setNickname("生活家" + phoneSuffix);
-        // 转换性别：男->1，女->2，其他->0
         Integer gender = "男".equals(userDto.getGender()) ? 1 : ("女".equals(userDto.getGender()) ? 2 : 0);
         consumer.setGender(gender);
         consumerService.save(consumer);
@@ -324,20 +320,17 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
      * @param userDto 用户信息
      */
     private void createFarmer(UserDto userDto) {
-        // 检查是否已存在农户记录
         Farmer existingFarmer = farmerService.getOne(
                 new LambdaQueryWrapper<Farmer>().eq(Farmer::getUserId, userDto.getId())
         );
 
-        // 如果记录已存在，则不进行任何操作
         if (existingFarmer != null) {
             return;
         }
 
         Farmer farmer = new Farmer();
         farmer.setUserId(userDto.getId());
-        farmer.setStatus(Constants.FARMER_STATUS_AUDITING); // 默认待审核
-
+        farmer.setStatus(Constants.FARMER_STATUS_AUDITING);
         farmerService.save(farmer);
     }
 
@@ -347,7 +340,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
      * @param userDto 用户信息
      */
     private void createAdmin(Integer roleId, UserDto userDto) {
-        // 检查是否已存在管理员记录
         Admin existingAdmin = adminService.getOne(
                 new LambdaQueryWrapper<Admin>().eq(Admin::getUserId, userDto.getId())
         );
@@ -383,14 +375,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     }
 
     @Override
-    public boolean deleteUser(Integer id) {
-        User user = userMapper.selectById(id);
-        if (user != null) {
-            user.setIsDeleted(1);
-            user.setUpdatedTime(LocalDateTime.now());
-            userMapper.updateById(user);
-            return true;
+    public void deleteUser(Integer id) {
+        User user = this.getById(id);
+        if (user == null) {
+            throw new BusinessException(201, "用户不存在");
         }
-        return false;
+        user.setIsDeleted(1);
+        user.setUpdatedTime(LocalDateTime.now());
+        this.updateById(user);
     }
 }

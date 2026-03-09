@@ -77,8 +77,8 @@
             <if test="userQueryReq.status != null">
                 AND u.status = #{userQueryReq.status}
             </if>
-            <if test="userQueryReq.role_id != null">
-                AND r.id = #{userQueryReq.role_id}
+            <if test="userQueryReq.roleId != null">
+                AND r.id = #{userQueryReq.roleId}
             </if>
         </where>
     </select>
@@ -101,8 +101,8 @@
             <if test="userQueryReq.status != null">
                 AND u.status = #{userQueryReq.status}
             </if>
-            <if test="userQueryReq.role_id != null">
-                AND r.id = #{userQueryReq.role_id}
+            <if test="userQueryReq.roleId != null">
+                AND r.id = #{userQueryReq.roleId}
             </if>
         </where>
     </select>

@@ -1,21 +1,21 @@
 package com.easyfarm.entity.dto;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.io.Serializable;
 import java.util.List;
 
-/**
- * 用户请求Dto
- * @author luplume
- * @since 2026-02-6
- */
 @Data
 @Schema(description = "用户请求")
-public class UserDto {
+public class UserDto implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
     @Schema(description = "用户ID")
     private Integer id;
     
@@ -34,6 +34,8 @@ public class UserDto {
     private String gender;
     
     @Schema(description = "邮箱")
+    @Email(message = "邮箱格式不正确")
+    @Size(max = 100, message = "邮箱长度不能超过100个字符")
     private String email;
     
     @Schema(description = "头像")
@@ -42,6 +44,6 @@ public class UserDto {
     @Schema(description = "账号状态：0-禁用，1-启用")
     private Integer status;
     
-    @Schema(description = "角色列表")
+    @Schema(description = "角色ID列表")
     private List<Integer> roleIds;
 }

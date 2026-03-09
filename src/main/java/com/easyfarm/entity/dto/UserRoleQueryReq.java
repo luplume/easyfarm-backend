@@ -1,13 +1,17 @@
 package com.easyfarm.entity.dto;
 
-import com.easyfarm.entity.UserRole;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.io.Serializable;
+
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class UserRoleQueryReq extends PageDto<UserRole> {
+@Schema(description = "用户角色查询请求")
+public class UserRoleQueryReq extends PageDto implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     @Schema(description = "用户ID")
     private Integer userId;

@@ -1,6 +1,5 @@
 package com.easyfarm.entity.dto;
 
-import com.easyfarm.entity.Product;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -9,7 +8,10 @@ import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class ProductQueryReq extends PageDto<Product> {
+@Schema(description = "商品查询请求")
+public class ProductQueryReq extends PageDto {
+
+    private static final long serialVersionUID = 1L;
 
     @Schema(description = "商品编码")
     private String productCode;
