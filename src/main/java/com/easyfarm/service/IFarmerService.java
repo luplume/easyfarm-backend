@@ -4,11 +4,9 @@ import com.easyfarm.entity.Farmer;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.easyfarm.common.BusinessException;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.easyfarm.entity.dto.FarmerQueryReq;
+import com.easyfarm.entity.dto.*;
+import com.easyfarm.entity.vo.FarmerVo;
 
-/**
- * 农户服务接口
- */
 public interface IFarmerService extends IService<Farmer> {
 
     /**
@@ -16,30 +14,48 @@ public interface IFarmerService extends IService<Farmer> {
      * @param farmerQueryReq 查询参数
      * @return 农户列表
      */
-    IPage<Farmer> getFarmersByPage(FarmerQueryReq farmerQueryReq);
+    IPage<FarmerVo> getFarmersByPage(FarmerQueryReq farmerQueryReq);
 
     /**
-     * 农户认证
-     * @param farmer 农户认证信息
-     * @return 提交结果
-     * @throws BusinessException 业务异常
+     * 根据id查询农户信息
+     * @param id 农户id
+     * @return 农户信息
      */
-    boolean auth(Farmer farmer) throws BusinessException;
+    FarmerVo getFarmerById(Integer id);
 
     /**
-     * 审核农户认证
-     * @param id 农户ID
-     * @param status 状态：0-未认证，1-待审核，2-已认证，3-认证失败，4-禁用
-     * @param remark 备注
-     * @return 审核结果
-     * @throws BusinessException 业务异常
+     * 创建农户
+     * @param farmerCreateReq 创建参数
      */
-    boolean audit(Integer id, Integer status, String remark) throws BusinessException;
+    void createFarmer(FarmerCreateReq farmerCreateReq) throws BusinessException;
 
     /**
      * 更新农户信息
-     * @param farmer 农户信息
-     * @return 更新结果
+     * @param farmerUpdateReq 更新参数
      */
-    boolean updateFarmer(Farmer farmer);
+    void updateFarmer(FarmerUpdateReq farmerUpdateReq) throws BusinessException;
+
+    /**
+     * 删除农户
+     * @param id 农户id
+     */
+    void deleteFarmer(Integer id) throws BusinessException;
+
+    /**
+     * 认证农户
+     * @param farmerAuthReq 认证参数
+     */
+    void auth(FarmerAuthReq farmerAuthReq) throws BusinessException;
+
+    /**
+     * 审核农户
+     * @param farmerAuditReq 审核参数
+     */
+    void audit(FarmerAuditReq farmerAuditReq) throws BusinessException;
+
+    /**
+     * 获取当前用户农户信息
+     * @return 农户信息
+     */
+    FarmerVo getCurrentFarmer();
 }

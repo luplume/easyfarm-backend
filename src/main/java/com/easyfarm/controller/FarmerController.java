@@ -1,125 +1,86 @@
 package com.easyfarm.controller;
 
-import com.easyfarm.entity.Farmer;
+import com.easyfarm.entity.dto.*;
+import com.easyfarm.entity.vo.FarmerVo;
 import com.easyfarm.service.IFarmerService;
 import com.easyfarm.common.Result;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.easyfarm.entity.dto.FarmerQueryReq;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping("/api/farmer")
+@RequestMapping("/api/farmers")
 @Tag(name = "农户管理", description = "农户相关的API")
 public class FarmerController {
 
     @Autowired
     private IFarmerService farmerService;
 
-    /**
-     * 分页查询农户列表
-     * @param farmerQueryReq 查询参数
-     * @return 农户列表
-     */
-    @GetMapping("/page")
+    @GetMapping
     @Operation(summary = "分页查询农户列表", description = "分页查询农户列表接口")
-    public Result<?> page(@Valid FarmerQueryReq farmerQueryReq) {
-        IPage<Farmer> result = farmerService.getFarmersByPage(farmerQueryReq);
+    public Result<IPage<FarmerVo>> page(@Valid FarmerQueryReq farmerQueryReq) {
+        IPage<FarmerVo> result = farmerService.getFarmersByPage(farmerQueryReq);
         return Result.success(result);
     }
 
-    /**
-     * 根据ID查询农户信息
-     * @param id 农户ID
-     * @return 农户信息
-     */
     @GetMapping("/{id}")
     @Operation(summary = "根据ID查询农户信息", description = "根据ID查询农户详细信息接口")
-    public Result<?> getById(@PathVariable Integer id) {
-        Farmer farmer = farmerService.getById(id);
-        if (farmer != null) {
-            return Result.success(farmer);
-        }
-        return Result.fail(201, "农户不存在");
+    public Result<FarmerVo> getById(
+            @Parameter(description = "农户ID") @PathVariable Integer id) {
+        FarmerVo farmer = farmerService.getFarmerById(id);
+        return Result.success(farmer);
     }
 
-    /**
-     * 新增农户
-     * @param farmer 农户信息
-     * @return 新增结果
-     */
-    @PostMapping("/add")
+    @PostMapping
     @Operation(summary = "新增农户", description = "新增农户信息接口")
-    public Result<?> add(@RequestBody Farmer farmer) {
-        boolean success = farmerService.save(farmer);
-        if (success) {
-            return Result.success("新增成功");
-        }
-        return Result.fail(201, "新增失败");
+    public Result<Void> create(@Valid @RequestBody FarmerCreateReq farmerCreateReq) {
+        farmerService.createFarmer(farmerCreateReq);
+        return Result.success();
     }
 
-    /**
-     * 更新农户信息
-     * @param farmer 农户信息
-     * @return 更新结果
-     */
-    @PutMapping("/update")
+    @PutMapping("/{id}")
     @Operation(summary = "更新农户信息", description = "更新农户信息接口")
-    public Result<?> update(@RequestBody Farmer farmer) {
-        boolean success = farmerService.updateFarmer(farmer);
-        if (success) {
-            return Result.success("更新成功");
-        }
-        return Result.fail(201, "更新失败");
+    public Result<Void> update(
+            @Parameter(description = "农户ID") @PathVariable Integer id,
+            @Valid @RequestBody FarmerUpdateReq farmerUpdateReq) {
+        farmerUpdateReq.setId(id);
+        farmerService.updateFarmer(farmerUpdateReq);
+        return Result.success();
     }
 
-    /**
-     * 删除农户
-     * @param id 农户ID
-     * @return 删除结果
-     */
-    @DeleteMapping("/delete/{id}")
+    @DeleteMapping("/{id}")
     @Operation(summary = "删除农户", description = "删除农户信息接口")
-    public Result<?> delete(@PathVariable Integer id) {
-        boolean success = farmerService.removeById(id);
-        if (success) {
-            return Result.success("删除成功");
-        }
-        return Result.fail(201, "删除失败");
+    public Result<Void> delete(
+            @Parameter(description = "农户ID") @PathVariable Integer id) {
+        farmerService.deleteFarmer(id);
+        return Result.success();
     }
 
-    /**
-     * 农户认证
-     * @param farmer 农户认证信息
-     * @return 提交结果
-     */
     @PostMapping("/auth")
-    @Operation(summary = "农户认证", description = "农户认证申请接口")
-    public Result<?> auth(@RequestBody Farmer farmer) {
-        boolean success = farmerService.auth(farmer);
-        if (success) {
-            return Result.success("认证申请提交成功，等待审核");
-        }
-        return Result.fail(201, "认证申请提交失败");
+    @Operation(summary = "农户认证申请", description = "农户认证申请接口")
+    public Result<Void> auth(@Valid @RequestBody FarmerAuthReq farmerAuthReq) {
+        farmerService.auth(farmerAuthReq);
+        return Result.success();
     }
 
-    /**
-     * 审核农户认证
-     * @param id 农户ID
-     * @param status 状态：0-未认证，1-待审核，2-已认证，3-认证失败，4-禁用
-     * @param remark 备注
-     * @return 审核结果
-     */
-    @PutMapping("/audit/{id}")
+    @PutMapping("/{id}/audit")
     @Operation(summary = "审核农户认证", description = "审核农户认证申请接口")
-    public Result<?> audit(@PathVariable Integer id, @RequestParam Integer status, @RequestParam(required = false) String remark) {
-        boolean success = farmerService.audit(id, status, remark);
-        if (success) {
-            return Result.success("认证审核成功");
-        }
-        return Result.fail(201, "认证审核失败");
+    public Result<Void> audit(
+            @Parameter(description = "农户ID") @PathVariable Integer id,
+            @Valid @RequestBody FarmerAuditReq farmerAuditReq) {
+        farmerAuditReq.setId(id);
+        farmerService.audit(farmerAuditReq);
+        return Result.success();
+    }
+
+    @GetMapping("/current")
+    @Operation(summary = "获取当前用户农户信息", description = "获取当前登录用户的农户认证信息")
+    public Result<FarmerVo> getCurrentFarmer() {
+        FarmerVo farmer = farmerService.getCurrentFarmer();
+        return Result.success(farmer);
     }
 }

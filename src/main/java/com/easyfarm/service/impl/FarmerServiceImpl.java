@@ -1,77 +1,136 @@
 package com.easyfarm.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.easyfarm.common.BusinessException;
+import com.easyfarm.common.Constants;
 import com.easyfarm.entity.Farmer;
+import com.easyfarm.entity.User;
 import com.easyfarm.entity.UserRole;
+import com.easyfarm.entity.dto.*;
+import com.easyfarm.entity.vo.FarmerVo;
 import com.easyfarm.mapper.FarmerMapper;
+import com.easyfarm.mapper.UserMapper;
 import com.easyfarm.mapper.UserRoleMapper;
 import com.easyfarm.service.IFarmerService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easyfarm.service.IFileStorageService;
 import com.easyfarm.utils.UserContext;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-import com.easyfarm.common.BusinessException;
-import com.easyfarm.common.Constants;
-import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.easyfarm.entity.dto.FarmerQueryReq;
 
 import java.time.LocalDateTime;
 
-/**
- * 农户服务实现类
- */
 @Service
 public class FarmerServiceImpl extends ServiceImpl<FarmerMapper, Farmer> implements IFarmerService {
 
-    private final UserRoleMapper userRoleMapper;
-    private final IFileStorageService fileStorageService;
+    @Autowired
+    UserRoleMapper userRoleMapper;
 
-    public FarmerServiceImpl(UserRoleMapper userRoleMapper, IFileStorageService fileStorageService) {
-        this.userRoleMapper = userRoleMapper;
-        this.fileStorageService = fileStorageService;
+    @Autowired
+    UserMapper userMapper;
+
+    @Autowired
+    IFileStorageService fileStorageService;
+
+    @Override
+    public IPage<FarmerVo> getFarmersByPage(FarmerQueryReq farmerQueryReq) {
+        Page<FarmerVo> page = new Page<>(farmerQueryReq.getCurrent(), farmerQueryReq.getSize());
+        return baseMapper.selectFarmerPage(page, farmerQueryReq);
     }
 
     @Override
-    public IPage<Farmer> getFarmersByPage(FarmerQueryReq farmerQueryReq) {
-        Page<Farmer> page = new Page<>(farmerQueryReq.getCurrent(), farmerQueryReq.getSize());
-        LambdaQueryWrapper<Farmer> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.like(StringUtils.hasText(farmerQueryReq.getRealName()), Farmer::getRealName, farmerQueryReq.getRealName())
-                .like(StringUtils.hasText(farmerQueryReq.getIdCard()), Farmer::getIdCard, farmerQueryReq.getIdCard())
-                .and(StringUtils.hasText(farmerQueryReq.getAddress()), wrapper -> wrapper
-                        .like(Farmer::getProvince, farmerQueryReq.getAddress())
-                        .or()
-                        .like(Farmer::getCity, farmerQueryReq.getAddress())
-                        .or()
-                        .like(Farmer::getDistrict, farmerQueryReq.getAddress())
-                        .or()
-                        .like(Farmer::getDetailAddress, farmerQueryReq.getAddress()))
-                .in(farmerQueryReq.getStatusList() != null && !farmerQueryReq.getStatusList().isEmpty(), Farmer::getStatus, farmerQueryReq.getStatusList())
-                .eq(farmerQueryReq.getStatus() != null, Farmer::getStatus, farmerQueryReq.getStatus())
-                .orderByDesc(Farmer::getCreatedTime);
-
-        return baseMapper.selectPage(page, queryWrapper);
+    public FarmerVo getFarmerById(Integer id) {
+        Farmer farmer = getById(id);
+        if (farmer == null) {
+            throw new BusinessException(201, "农户不存在");
+        }
+        return convertToVo(farmer);
     }
 
     @Override
-    public boolean auth(Farmer farmer) throws BusinessException {
+    public void createFarmer(FarmerCreateReq farmerCreateReq) throws BusinessException {
+        Farmer existingFarmer = baseMapper.selectOne(
+                new LambdaQueryWrapper<Farmer>()
+                        .eq(Farmer::getUserId, farmerCreateReq.getUserId())
+        );
+        if (existingFarmer != null) {
+            throw new BusinessException(201, "该用户已存在农户信息");
+        }
+
+        Farmer farmer = new Farmer();
+        BeanUtils.copyProperties(farmerCreateReq, farmer);
+        farmer.setStatus(Constants.FARMER_STATUS_PENDING);
+        farmer.setCreatedTime(LocalDateTime.now());
+        farmer.setUpdatedTime(LocalDateTime.now());
+        save(farmer);
+    }
+
+    @Override
+    public void updateFarmer(FarmerUpdateReq farmerUpdateReq) throws BusinessException {
+        Farmer existingFarmer = getById(farmerUpdateReq.getId());
+        if (existingFarmer == null) {
+            throw new BusinessException(201, "农户不存在");
+        }
+
+        if (StringUtils.hasText(farmerUpdateReq.getCertificationImage()) 
+                && !farmerUpdateReq.getCertificationImage().equals(existingFarmer.getCertificationImage())) {
+            if (StringUtils.hasText(existingFarmer.getCertificationImage())) {
+                fileStorageService.deleteFile(existingFarmer.getCertificationImage());
+            }
+        }
+
+        BeanUtils.copyProperties(farmerUpdateReq, existingFarmer, "id", "userId", "status", "createdTime");
+        existingFarmer.setUpdatedTime(LocalDateTime.now());
+        updateById(existingFarmer);
+    }
+
+    @Override
+    public void deleteFarmer(Integer id) throws BusinessException {
+        Farmer farmer = getById(id);
+        if (farmer == null) {
+            throw new BusinessException(201, "农户不存在");
+        }
+
+        if (StringUtils.hasText(farmer.getCertificationImage())) {
+            fileStorageService.deleteFile(farmer.getCertificationImage());
+        }
+
+        removeById(id);
+    }
+
+    @Override
+    public void auth(FarmerAuthReq farmerAuthReq) throws BusinessException {
         Integer userId = UserContext.getUserId();
         if (userId == null) {
             throw new BusinessException(201, "用户未登录");
         }
-        farmer.setUserId(userId);
-        
+
+        Farmer idCardFarmer = baseMapper.selectOne(
+                new LambdaQueryWrapper<Farmer>()
+                        .eq(Farmer::getIdCard, farmerAuthReq.getIdCard())
+        );
+        if (idCardFarmer != null && !idCardFarmer.getUserId().equals(userId)) {
+            throw new BusinessException(201, "该身份证号已被其他用户使用");
+        }
+
         Farmer existingFarmer = baseMapper.selectOne(
                 new LambdaQueryWrapper<Farmer>()
                         .eq(Farmer::getUserId, userId)
         );
 
         if (existingFarmer == null) {
+            Farmer farmer = new Farmer();
+            BeanUtils.copyProperties(farmerAuthReq, farmer);
+            farmer.setUserId(userId);
             farmer.setStatus(Constants.FARMER_STATUS_AUDITING);
             farmer.setCreatedTime(LocalDateTime.now());
             farmer.setUpdatedTime(LocalDateTime.now());
-            return save(farmer);
+            save(farmer);
+            return;
         }
 
         switch (existingFarmer.getStatus()) {
@@ -84,46 +143,50 @@ public class FarmerServiceImpl extends ServiceImpl<FarmerMapper, Farmer> impleme
             case 0:
             case 3:
                 if (StringUtils.hasText(existingFarmer.getCertificationImage()) 
-                        && !existingFarmer.getCertificationImage().equals(farmer.getCertificationImage())) {
+                        && !existingFarmer.getCertificationImage().equals(farmerAuthReq.getCertificationImage())) {
                     fileStorageService.deleteFile(existingFarmer.getCertificationImage());
                 }
-                farmer.setId(existingFarmer.getId());
-                farmer.setStatus(Constants.FARMER_STATUS_AUDITING);
-                farmer.setCreatedTime(existingFarmer.getCreatedTime());
-                farmer.setUpdatedTime(LocalDateTime.now());
-                return updateById(farmer);
+                BeanUtils.copyProperties(farmerAuthReq, existingFarmer, "id", "userId", "status", "createdTime");
+                existingFarmer.setStatus(Constants.FARMER_STATUS_AUDITING);
+                existingFarmer.setUpdatedTime(LocalDateTime.now());
+                updateById(existingFarmer);
+                break;
             default:
+                Farmer farmer = new Farmer();
+                BeanUtils.copyProperties(farmerAuthReq, farmer);
+                farmer.setUserId(userId);
                 farmer.setStatus(Constants.FARMER_STATUS_AUDITING);
                 farmer.setCreatedTime(LocalDateTime.now());
                 farmer.setUpdatedTime(LocalDateTime.now());
-                return save(farmer);
+                save(farmer);
         }
     }
 
     @Override
-    public boolean audit(Integer id, Integer status, String remark) throws BusinessException {
-        boolean isValidStatus = status.equals(Constants.FARMER_STATUS_PENDING) ||
-                status.equals(Constants.FARMER_STATUS_AUDITING) ||
-                status.equals(Constants.FARMER_STATUS_APPROVED) ||
-                status.equals(Constants.FARMER_STATUS_FAILED) ||
-                status.equals(Constants.FARMER_STATUS_DISABLED);
-        if (!isValidStatus) {
-            throw new BusinessException(201, "无效的状态值");
-        }
-
-        Farmer farmer = getById(id);
+    public void audit(FarmerAuditReq farmerAuditReq) throws BusinessException {
+        Farmer farmer = getById(farmerAuditReq.getId());
         if (farmer == null) {
             throw new BusinessException(201, "农户不存在");
         }
 
-        farmer.setStatus(status);
-        farmer.setRemark(remark);
+        if (!Constants.FARMER_STATUS_AUDITING.equals(farmer.getStatus())) {
+            throw new BusinessException(201, "该农户不在待审核状态，无法审核");
+        }
+
+        Integer auditStatus = farmerAuditReq.getStatus();
+        if (!Constants.FARMER_STATUS_APPROVED.equals(auditStatus) 
+                && !Constants.FARMER_STATUS_FAILED.equals(auditStatus)) {
+            throw new BusinessException(201, "审核状态无效，只能选择通过或拒绝");
+        }
+
+        farmer.setStatus(auditStatus);
+        farmer.setRemark(farmerAuditReq.getRemark());
         farmer.setAuthTime(LocalDateTime.now());
         farmer.setUpdatedTime(LocalDateTime.now());
 
-        boolean updated = updateById(farmer);
+        updateById(farmer);
 
-        if (updated && status.equals(Constants.FARMER_STATUS_APPROVED)) {
+        if (Constants.FARMER_STATUS_APPROVED.equals(auditStatus)) {
             UserRole existingUserRole = userRoleMapper.selectOne(
                     new LambdaQueryWrapper<UserRole>()
                             .eq(UserRole::getUserId, farmer.getUserId())
@@ -139,23 +202,38 @@ public class FarmerServiceImpl extends ServiceImpl<FarmerMapper, Farmer> impleme
                 userRoleMapper.insert(userRole);
             }
         }
-
-        return updated;
     }
 
     @Override
-    public boolean updateFarmer(Farmer farmer) {
-        Farmer existingFarmer = getById(farmer.getId());
-        if (existingFarmer == null) {
-            return false;
+    public FarmerVo getCurrentFarmer() {
+        Integer userId = UserContext.getUserId();
+        if (userId == null) {
+            return null;
+        }
+
+        Farmer farmer = baseMapper.selectOne(
+                new LambdaQueryWrapper<Farmer>()
+                        .eq(Farmer::getUserId, userId)
+        );
+
+        if (farmer == null) {
+            return null;
+        }
+
+        return convertToVo(farmer);
+    }
+
+    private FarmerVo convertToVo(Farmer farmer) {
+        FarmerVo vo = new FarmerVo();
+        BeanUtils.copyProperties(farmer, vo);
+        
+        if (farmer.getUserId() != null) {
+            User user = userMapper.selectById(farmer.getUserId());
+            if (user != null) {
+                vo.setUsername(user.getUsername());
+            }
         }
         
-        if (StringUtils.hasText(existingFarmer.getCertificationImage()) 
-                && !existingFarmer.getCertificationImage().equals(farmer.getCertificationImage())) {
-            fileStorageService.deleteFile(existingFarmer.getCertificationImage());
-        }
-        
-        farmer.setUpdatedTime(LocalDateTime.now());
-        return updateById(farmer);
+        return vo;
     }
 }

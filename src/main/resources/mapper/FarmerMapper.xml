@@ -2,4 +2,67 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.easyfarm.mapper.FarmerMapper">
 
+    <resultMap id="FarmerVoMap" type="com.easyfarm.entity.vo.FarmerVo">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="username" property="username"/>
+        <result column="real_name" property="realName"/>
+        <result column="id_card" property="idCard"/>
+        <result column="province" property="province"/>
+        <result column="city" property="city"/>
+        <result column="district" property="district"/>
+        <result column="detail_address" property="detailAddress"/>
+        <result column="certification_image" property="certificationImage"/>
+        <result column="status" property="status"/>
+        <result column="remark" property="remark"/>
+        <result column="auth_time" property="authTime"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <select id="selectFarmerPage" resultMap="FarmerVoMap">
+        SELECT 
+            f.id,
+            f.user_id,
+            u.username,
+            f.real_name,
+            f.id_card,
+            f.province,
+            f.city,
+            f.district,
+            f.detail_address,
+            f.certification_image,
+            f.status,
+            f.remark,
+            f.auth_time,
+            f.created_time,
+            f.updated_time
+        FROM farmer f
+        LEFT JOIN user u ON f.user_id = u.id
+        <where>
+            <if test="req.realName != null and req.realName != ''">
+                AND f.real_name LIKE CONCAT('%', #{req.realName}, '%')
+            </if>
+            <if test="req.idCard != null and req.idCard != ''">
+                AND f.id_card LIKE CONCAT('%', #{req.idCard}, '%')
+            </if>
+            <if test="req.address != null and req.address != ''">
+                AND (f.province LIKE CONCAT('%', #{req.address}, '%')
+                     OR f.city LIKE CONCAT('%', #{req.address}, '%')
+                     OR f.district LIKE CONCAT('%', #{req.address}, '%')
+                     OR f.detail_address LIKE CONCAT('%', #{req.address}, '%'))
+            </if>
+            <if test="req.statusList != null and req.statusList.size() > 0">
+                AND f.status IN
+                <foreach collection="req.statusList" item="status" open="(" separator="," close=")">
+                    #{status}
+                </foreach>
+            </if>
+            <if test="req.status != null">
+                AND f.status = #{req.status}
+            </if>
+        </where>
+        ORDER BY f.created_time DESC
+    </select>
+
 </mapper>
