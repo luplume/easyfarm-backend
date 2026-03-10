@@ -223,6 +223,37 @@ public class FarmerServiceImpl extends ServiceImpl<FarmerMapper, Farmer> impleme
         return convertToVo(farmer);
     }
 
+    @Override
+    public void toggleStatus(FarmerToggleStatusReq farmerToggleStatusReq) throws BusinessException {
+        Farmer farmer = getById(farmerToggleStatusReq.getId());
+        if (farmer == null) {
+            throw new BusinessException(201, "农户不存在");
+        }
+
+        Integer currentStatus = farmer.getStatus();
+        Integer newStatus = farmerToggleStatusReq.getStatus();
+
+        if (!Constants.FARMER_STATUS_APPROVED.equals(currentStatus) 
+                && !Constants.FARMER_STATUS_DISABLED.equals(currentStatus)) {
+            throw new BusinessException(201, "该农户当前状态不支持禁用/解禁操作");
+        }
+
+        if (!Constants.FARMER_STATUS_APPROVED.equals(newStatus) 
+                && !Constants.FARMER_STATUS_DISABLED.equals(newStatus)) {
+            throw new BusinessException(201, "目标状态无效，只能设置为已认证或禁用");
+        }
+
+        if (currentStatus.equals(newStatus)) {
+            String action = Constants.FARMER_STATUS_DISABLED.equals(newStatus) ? "已禁用" : "已解禁";
+            throw new BusinessException(201, "该农户" + action + "，无需重复操作");
+        }
+
+        farmer.setStatus(newStatus);
+        farmer.setUpdatedTime(LocalDateTime.now());
+
+        updateById(farmer);
+    }
+
     private FarmerVo convertToVo(Farmer farmer) {
         FarmerVo vo = new FarmerVo();
         BeanUtils.copyProperties(farmer, vo);

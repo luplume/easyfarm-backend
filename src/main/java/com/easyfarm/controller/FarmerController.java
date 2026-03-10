@@ -83,4 +83,14 @@ public class FarmerController {
         FarmerVo farmer = farmerService.getCurrentFarmer();
         return Result.success(farmer);
     }
+
+    @PutMapping("/{id}/toggle-status")
+    @Operation(summary = "禁用/解禁农户", description = "禁用或解禁农户接口")
+    public Result<Void> toggleStatus(
+            @Parameter(description = "农户ID") @PathVariable Integer id,
+            @Valid @RequestBody FarmerToggleStatusReq farmerToggleStatusReq) {
+        farmerToggleStatusReq.setId(id);
+        farmerService.toggleStatus(farmerToggleStatusReq);
+        return Result.success();
+    }
 }

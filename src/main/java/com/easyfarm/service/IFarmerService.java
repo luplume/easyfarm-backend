@@ -58,4 +58,10 @@ public interface IFarmerService extends IService<Farmer> {
      * @return 农户信息
      */
     FarmerVo getCurrentFarmer();
+
+    /**
+     * 禁用/解禁农户
+     * @param farmerToggleStatusReq 禁用/解禁参数
+     */
+    void toggleStatus(FarmerToggleStatusReq farmerToggleStatusReq) throws BusinessException;
 }
