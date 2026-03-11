@@ -26,4 +26,7 @@ public class OrdersQueryReq extends PageDto implements Serializable {
     @Schema(description = "订单状态：0-待支付，1-待发货，2-已发货，3-已完成，4-已取消，5-已退款")
     private Integer status;
 
+    @Schema(description = "关联农户表ID")
+    private Integer farmerId;
+
 }

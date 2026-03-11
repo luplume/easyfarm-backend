@@ -1,32 +1,134 @@
 package com.easyfarm.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.easyfarm.common.BusinessException;
 import com.easyfarm.common.Constants;
+import com.easyfarm.entity.Consumer;
+import com.easyfarm.entity.Farmer;
 import com.easyfarm.entity.Orders;
+import com.easyfarm.entity.UserRole;
 import com.easyfarm.entity.dto.OrderCreateReq;
 import com.easyfarm.entity.dto.OrderUpdateReq;
 import com.easyfarm.entity.dto.OrdersQueryReq;
 import com.easyfarm.entity.vo.OrderDetailVO;
 import com.easyfarm.entity.vo.OrdersVO;
 import com.easyfarm.mapper.OrdersMapper;
+import com.easyfarm.service.IConsumerService;
+import com.easyfarm.service.IFarmerService;
 import com.easyfarm.service.IOrdersService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.easyfarm.service.IUserRoleService;
+import com.easyfarm.utils.UserContext;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> implements IOrdersService {
 
+    @Autowired
+    private IUserRoleService userRoleService;
+
+    @Autowired
+    private IConsumerService consumerService;
+
+    @Autowired
+    private IFarmerService farmerService;
+
     @Override
     public IPage<OrdersVO> getOrdersPage(OrdersQueryReq queryReq) {
+        Integer userId = UserContext.getUserId();
+        applyRoleBasedFilter(queryReq, userId);
+        
         Page<OrdersVO> page = new Page<>(queryReq.getCurrent(), queryReq.getSize());
-        IPage<OrdersVO> result = baseMapper.selectOrdersPage(page, queryReq);
-        return result;
+        return baseMapper.selectOrdersPage(page, queryReq);
+    }
+
+    /**
+     * 根据用户角色过滤订单
+     * @param queryReq 查询参数
+     * @param userId 用户ID
+     */
+    private void applyRoleBasedFilter(OrdersQueryReq queryReq, Integer userId) {
+        if (userId == null) {
+            queryReq.setConsumerId(-1);
+            return;
+        }
+
+        List<Integer> roleIds = getUserRoleIds(userId);
+
+        if (roleIds.contains(Constants.ROLE_SUPER_ID) || roleIds.contains(Constants.ROLE_ADMIN_ID)) {
+            return;
+        }
+
+        if (roleIds.contains(Constants.ROLE_FARMER_ID)) {
+            Integer farmerId = getFarmerIdByUserId(userId);
+            if (farmerId != null) {
+                queryReq.setFarmerId(farmerId);
+            } else {
+                queryReq.setFarmerId(-1);
+            }
+            return;
+        }
+
+        if (roleIds.contains(Constants.ROLE_CONSUMER_ID)) {
+            Integer consumerId = getConsumerIdByUserId(userId);
+            if (consumerId != null) {
+                queryReq.setConsumerId(consumerId);
+            } else {
+                queryReq.setConsumerId(-1);
+            }
+            return;
+        }
+
+        queryReq.setConsumerId(-1);
+    }
+
+    /**
+     * 获取用户角色ID列表
+     * @param userId 用户ID
+     * @return 角色ID列表
+     */
+    private List<Integer> getUserRoleIds(Integer userId) {
+        LambdaQueryWrapper<UserRole> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(UserRole::getUserId, userId)
+               .select(UserRole::getRoleId);
+        return userRoleService.list(wrapper)
+                .stream()
+                .map(UserRole::getRoleId)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * 获取农户ID
+     * @param userId 用户ID
+     * @return 农户ID
+     */
+    private Integer getFarmerIdByUserId(Integer userId) {
+        LambdaQueryWrapper<Farmer> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Farmer::getUserId, userId)
+               .select(Farmer::getId);
+        Farmer farmer = farmerService.getOne(wrapper);
+        return farmer != null ? farmer.getId() : null;
+    }
+
+    /**
+     * 获取消费者ID
+     * @param userId 用户ID
+     * @return 消费者ID
+     */
+    private Integer getConsumerIdByUserId(Integer userId) {
+        LambdaQueryWrapper<Consumer> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Consumer::getUserId, userId)
+               .select(Consumer::getId);
+        Consumer consumer = consumerService.getOne(wrapper);
+        return consumer != null ? consumer.getId() : null;
     }
 
     @Override
