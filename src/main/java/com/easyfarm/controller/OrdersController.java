@@ -1,14 +1,16 @@
 package com.easyfarm.controller;
 
-import com.easyfarm.entity.Orders;
+import com.easyfarm.entity.dto.OrderCreateReq;
+import com.easyfarm.entity.dto.OrderUpdateReq;
+import com.easyfarm.entity.dto.OrdersQueryReq;
 import com.easyfarm.service.IOrdersService;
 import com.easyfarm.common.Result;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.easyfarm.entity.dto.OrdersQueryReq;
 import com.easyfarm.entity.vo.OrderDetailVO;
 import com.easyfarm.entity.vo.OrdersVO;
 import jakarta.validation.Valid;
@@ -23,85 +25,83 @@ public class OrdersController {
     @Autowired
     private IOrdersService ordersService;
 
-    @GetMapping("/page")
+    @GetMapping
     @Operation(summary = "分页查询订单列表", description = "分页查询订单列表接口")
-    public Result<?> page(@Valid OrdersQueryReq ordersQueryReq) {
+    public Result<IPage<OrdersVO>> page(@Valid OrdersQueryReq ordersQueryReq) {
         IPage<OrdersVO> result = ordersService.getOrdersPage(ordersQueryReq);
         return Result.success(result);
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "根据ID查询订单信息", description = "根据ID查询订单详细信息接口")
-    public Result<?> getById(@PathVariable Integer id) {
+    public Result<OrdersVO> getById(
+            @Parameter(description = "订单ID") @PathVariable Integer id) {
         OrdersVO ordersVO = ordersService.getOrderDetailById(id);
-        if (ordersVO != null) {
-            return Result.success(ordersVO);
-        }
-        return Result.fail(201, "订单不存在");
+        return Result.success(ordersVO);
     }
 
     @GetMapping("/{id}/details")
     @Operation(summary = "查询订单明细", description = "根据订单ID查询订单明细列表接口")
-    public Result<?> getOrderDetails(@PathVariable Integer id) {
+    public Result<List<OrderDetailVO>> getOrderDetails(
+            @Parameter(description = "订单ID") @PathVariable Integer id) {
         List<OrderDetailVO> details = ordersService.getOrderDetailsByOrderId(id);
         return Result.success(details);
     }
 
-    @PostMapping("/add")
+    @PostMapping
     @Operation(summary = "新增订单", description = "新增订单信息接口")
-    public Result<?> add(@RequestBody Orders orders) {
-        boolean success = ordersService.save(orders);
-        if (success) {
-            return Result.success("新增成功");
-        }
-        return Result.fail(201, "新增失败");
+    public Result<Void> create(@Valid @RequestBody OrderCreateReq orderCreateReq) {
+        ordersService.createOrder(orderCreateReq);
+        return Result.success();
     }
 
-    @PutMapping("/update")
+    @PutMapping("/{id}")
     @Operation(summary = "更新订单信息", description = "更新订单信息接口")
-    public Result<?> update(@RequestBody Orders orders) {
-        boolean success = ordersService.updateById(orders);
-        if (success) {
-            return Result.success("更新成功");
-        }
-        return Result.fail(201, "更新失败");
+    public Result<Void> update(
+            @Parameter(description = "订单ID") @PathVariable Integer id,
+            @Valid @RequestBody OrderUpdateReq orderUpdateReq) {
+        orderUpdateReq.setId(id);
+        ordersService.updateOrder(orderUpdateReq);
+        return Result.success();
     }
 
-    @DeleteMapping("/delete/{id}")
+    @DeleteMapping("/{id}")
     @Operation(summary = "删除订单", description = "删除订单信息接口")
-    public Result<?> delete(@PathVariable Integer id) {
-        boolean success = ordersService.removeById(id);
-        if (success) {
-            return Result.success("删除成功");
-        }
-        return Result.fail(201, "删除失败");
+    public Result<Void> delete(
+            @Parameter(description = "订单ID") @PathVariable Integer id) {
+        ordersService.deleteOrder(id);
+        return Result.success();
     }
 
     @PutMapping("/{id}/cancel")
     @Operation(summary = "取消订单", description = "取消订单接口")
-    public Result<?> cancelOrder(@PathVariable Integer id) {
+    public Result<Void> cancelOrder(
+            @Parameter(description = "订单ID") @PathVariable Integer id) {
         ordersService.cancelOrder(id);
-        return Result.success("订单已取消");
+        return Result.success();
     }
 
     @PutMapping("/{id}/ship")
     @Operation(summary = "发货", description = "订单发货接口")
-    public Result<?> shipOrder(@PathVariable Integer id) {
+    public Result<Void> shipOrder(
+            @Parameter(description = "订单ID") @PathVariable Integer id) {
         ordersService.shipOrder(id);
-        return Result.success("发货成功");
+        return Result.success();
     }
 
     @PutMapping("/{id}/cancel-ship")
     @Operation(summary = "取消发货", description = "取消发货接口")
-    public Result<?> cancelShip(@PathVariable Integer id) {
+    public Result<Void> cancelShip(
+            @Parameter(description = "订单ID") @PathVariable Integer id) {
         ordersService.cancelShip(id);
-        return Result.success("已取消发货");
+        return Result.success();
     }
 
     @PutMapping("/{id}/confirm")
     @Operation(summary = "确认收货", description = "确认收货接口")
-    public Result<?> confirmReceive(@PathVariable Integer id) {
+    public Result<Void> confirmReceive(
+            @Parameter(description = "订单ID") @PathVariable Integer id) {
         ordersService.confirmReceive(id);
-        return Result.success("已确认收货");
+        return Result.success();
     }
 }

@@ -5,12 +5,15 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.easyfarm.common.BusinessException;
 import com.easyfarm.common.Constants;
 import com.easyfarm.entity.Orders;
+import com.easyfarm.entity.dto.OrderCreateReq;
+import com.easyfarm.entity.dto.OrderUpdateReq;
 import com.easyfarm.entity.dto.OrdersQueryReq;
 import com.easyfarm.entity.vo.OrderDetailVO;
 import com.easyfarm.entity.vo.OrdersVO;
 import com.easyfarm.mapper.OrdersMapper;
 import com.easyfarm.service.IOrdersService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -38,6 +41,38 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
             ordersVO.setOrderDetails(baseMapper.selectOrderDetailsByOrderId(id));
         }
         return ordersVO;
+    }
+
+    @Override
+    public void createOrder(OrderCreateReq orderCreateReq) {
+        Orders order = new Orders();
+        BeanUtils.copyProperties(orderCreateReq, order);
+        if (order.getStatus() == null) {
+            order.setStatus(Constants.ORDER_STATUS_PENDING_PAYMENT);
+        }
+        order.setCreatedTime(LocalDateTime.now());
+        order.setUpdatedTime(LocalDateTime.now());
+        save(order);
+    }
+
+    @Override
+    public void updateOrder(OrderUpdateReq orderUpdateReq) {
+        Orders existingOrder = getById(orderUpdateReq.getId());
+        if (existingOrder == null) {
+            throw new BusinessException(201, "订单不存在");
+        }
+        BeanUtils.copyProperties(orderUpdateReq, existingOrder, "id", "createdTime");
+        existingOrder.setUpdatedTime(LocalDateTime.now());
+        updateById(existingOrder);
+    }
+
+    @Override
+    public void deleteOrder(Integer id) {
+        Orders order = getById(id);
+        if (order == null) {
+            throw new BusinessException(201, "订单不存在");
+        }
+        removeById(id);
     }
 
     @Override
