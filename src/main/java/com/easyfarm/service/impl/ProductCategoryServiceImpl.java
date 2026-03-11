@@ -5,7 +5,9 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.easyfarm.common.BusinessException;
 import com.easyfarm.entity.ProductCategory;
+import com.easyfarm.entity.dto.ProductCategoryCreateReq;
 import com.easyfarm.entity.dto.ProductCategoryQueryReq;
+import com.easyfarm.entity.dto.ProductCategoryUpdateReq;
 import com.easyfarm.entity.vo.ProductCategoryTreeVO;
 import com.easyfarm.entity.vo.ProductCategoryVO;
 import com.easyfarm.mapper.ProductCategoryMapper;
@@ -61,21 +63,37 @@ public class ProductCategoryServiceImpl extends ServiceImpl<ProductCategoryMappe
     }
 
     @Override
-    public boolean addCategory(ProductCategory productCategory) {
-        return this.save(productCategory);
+    public void createCategory(ProductCategoryCreateReq createReq) {
+        ProductCategory productCategory = new ProductCategory();
+        BeanUtils.copyProperties(createReq, productCategory);
+        if (productCategory.getParentId() == null) {
+            productCategory.setParentId(0);
+        }
+        if (productCategory.getSort() == null) {
+            productCategory.setSort(0);
+        }
+        this.save(productCategory);
     }
 
     @Override
-    public boolean updateCategory(ProductCategory productCategory) {
-        if (productCategory.getParentId() != null && productCategory.getParentId() != 0) {
-            if (productCategory.getId().equals(productCategory.getParentId())) {
+    public void updateCategory(ProductCategoryUpdateReq updateReq) {
+        ProductCategory existingCategory = this.getById(updateReq.getId());
+        if (existingCategory == null) {
+            throw new BusinessException(201, "商品分类不存在");
+        }
+        
+        if (updateReq.getParentId() != null && updateReq.getParentId() != 0) {
+            if (updateReq.getId().equals(updateReq.getParentId())) {
                 throw new BusinessException(201, "父分类不能选择自己");
             }
-            if (isChildOf(productCategory.getParentId(), productCategory.getId())) {
+            if (isChildOf(updateReq.getParentId(), updateReq.getId())) {
                 throw new BusinessException(201, "父分类不能选择自己的子分类");
             }
         }
-        return this.updateById(productCategory);
+        
+        ProductCategory productCategory = new ProductCategory();
+        BeanUtils.copyProperties(updateReq, productCategory);
+        this.updateById(productCategory);
     }
 
     /**
@@ -109,13 +127,13 @@ public class ProductCategoryServiceImpl extends ServiceImpl<ProductCategoryMappe
     }
 
     @Override
-    public boolean deleteCategory(Integer id) {
+    public void deleteCategory(Integer id) {
         long childCount = this.count(new LambdaQueryWrapper<ProductCategory>()
                 .eq(ProductCategory::getParentId, id));
         if (childCount > 0) {
             throw new BusinessException(201, "该分类下存在子分类，无法删除");
         }
-        return this.removeById(id);
+        this.removeById(id);
     }
 
     /**

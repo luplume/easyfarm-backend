@@ -3,16 +3,15 @@ package com.easyfarm.service;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.easyfarm.entity.ProductCategory;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.easyfarm.entity.dto.ProductCategoryCreateReq;
 import com.easyfarm.entity.dto.ProductCategoryQueryReq;
+import com.easyfarm.entity.dto.ProductCategoryUpdateReq;
 import com.easyfarm.entity.vo.ProductCategoryTreeVO;
 import com.easyfarm.entity.vo.ProductCategoryVO;
 
 import java.util.List;
 import java.util.Map;
 
-/**
- * 商品分类服务接口
- */
 public interface IProductCategoryService extends IService<ProductCategory> {
 
     /**
@@ -31,7 +30,7 @@ public interface IProductCategoryService extends IService<ProductCategory> {
     /**
      * 获取指定分类及其所有子分类的ID列表
      * @param categoryId 分类ID
-     * @return 分类ID列表（包含自身）
+     * @return 分类ID列表
      */
     List<Integer> getCategoryIdsWithChildren(Integer categoryId);
 
@@ -44,30 +43,27 @@ public interface IProductCategoryService extends IService<ProductCategory> {
     Map<Integer, List<Integer>> batchGetCategoryIdsWithChildren(List<Integer> categoryIds);
 
     /**
-     * 新增商品分类
-     * @param productCategory 商品分类
-     * @return 是否成功
+     * 创建分类
+     * @param createReq 创建请求参数
      */
-    boolean addCategory(ProductCategory productCategory);
+    void createCategory(ProductCategoryCreateReq createReq);
 
     /**
-     * 更新商品分类
-     * @param productCategory 商品分类
-     * @return 是否成功
+     * 更新分类
+     * @param updateReq 更新请求参数
      */
-    boolean updateCategory(ProductCategory productCategory);
+    void updateCategory(ProductCategoryUpdateReq updateReq);
 
     /**
-     * 删除商品分类
+     * 删除分类
      * @param id 分类ID
-     * @return 是否成功
      */
-    boolean deleteCategory(Integer id);
+    void deleteCategory(Integer id);
 
     /**
      * 构建分类完整路径
      * @param categoryId 分类ID
-     * @return 分类完整路径（如：水果 / 热带水果 / 芒果）
+     * @return 分类完整路径
      */
     String buildCategoryPath(Integer categoryId);
 
