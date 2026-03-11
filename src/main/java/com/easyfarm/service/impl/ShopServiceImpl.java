@@ -6,7 +6,9 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.easyfarm.common.BusinessException;
 import com.easyfarm.entity.Farmer;
 import com.easyfarm.entity.Shop;
+import com.easyfarm.entity.dto.ShopCreateReq;
 import com.easyfarm.entity.dto.ShopQueryReq;
+import com.easyfarm.entity.dto.ShopUpdateReq;
 import com.easyfarm.entity.vo.ShopVO;
 import com.easyfarm.mapper.ShopMapper;
 import com.easyfarm.service.IFarmerService;
@@ -14,15 +16,13 @@ import com.easyfarm.service.IFileStorageService;
 import com.easyfarm.service.IShopService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easyfarm.utils.UserContext;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 
-/**
- * 店铺服务实现类
- */
 @Service
 public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop> implements IShopService {
 
@@ -71,18 +71,52 @@ public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop> implements IS
     }
 
     @Override
-    public boolean updateShop(Shop shop) {
-        Shop existingShop = getById(shop.getId());
-        if (existingShop == null) {
-            return false;
+    public void createShop(ShopCreateReq shopCreateReq) {
+        LambdaQueryWrapper<Shop> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(Shop::getFarmerId, shopCreateReq.getFarmerId());
+        Shop existingShop = getOne(queryWrapper);
+        if (existingShop != null) {
+            throw new BusinessException(201, "该农户已有店铺，不能重复创建");
         }
-        
-        if (StringUtils.hasText(existingShop.getAvatar()) 
-                && !existingShop.getAvatar().equals(shop.getAvatar())) {
+
+        Shop shop = new Shop();
+        BeanUtils.copyProperties(shopCreateReq, shop);
+        shop.setStatus(1);
+        shop.setOpenTime(LocalDateTime.now());
+        shop.setCreatedTime(LocalDateTime.now());
+        shop.setUpdatedTime(LocalDateTime.now());
+        save(shop);
+    }
+
+    @Override
+    public void updateShop(ShopUpdateReq shopUpdateReq) {
+        Shop existingShop = getById(shopUpdateReq.getId());
+        if (existingShop == null) {
+            throw new BusinessException(201, "店铺不存在");
+        }
+
+        if (StringUtils.hasText(existingShop.getAvatar())
+                && !existingShop.getAvatar().equals(shopUpdateReq.getAvatar())) {
             fileStorageService.deleteFile(existingShop.getAvatar());
         }
-        
+
+        Shop shop = new Shop();
+        BeanUtils.copyProperties(shopUpdateReq, shop);
         shop.setUpdatedTime(LocalDateTime.now());
-        return updateById(shop);
+        updateById(shop);
+    }
+
+    @Override
+    public void deleteShop(Integer id) {
+        Shop shop = getById(id);
+        if (shop == null) {
+            throw new BusinessException(201, "店铺不存在");
+        }
+
+        if (StringUtils.hasText(shop.getAvatar())) {
+            fileStorageService.deleteFile(shop.getAvatar());
+        }
+
+        removeById(id);
     }
 }

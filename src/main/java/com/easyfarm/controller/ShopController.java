@@ -1,73 +1,71 @@
 package com.easyfarm.controller;
 
-import com.easyfarm.entity.Shop;
+import com.easyfarm.entity.dto.ShopCreateReq;
+import com.easyfarm.entity.dto.ShopQueryReq;
+import com.easyfarm.entity.dto.ShopUpdateReq;
 import com.easyfarm.entity.vo.ShopVO;
 import com.easyfarm.service.IShopService;
 import com.easyfarm.common.Result;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
-import com.easyfarm.entity.dto.ShopQueryReq;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping("/api/shop")
+@RequestMapping("/api/shops")
 @Tag(name = "店铺管理", description = "店铺相关的API")
 public class ShopController {
 
     @Autowired
     private IShopService shopService;
 
-    @GetMapping("/page")
+    @GetMapping
     @Operation(summary = "分页查询店铺列表", description = "分页查询店铺列表接口")
-    public Result<?> page(@Valid ShopQueryReq shopQueryReq) {
-        return Result.success(shopService.getShopPage(shopQueryReq));
+    public Result<IPage<ShopVO>> page(@Valid ShopQueryReq shopQueryReq) {
+        IPage<ShopVO> result = shopService.getShopPage(shopQueryReq);
+        return Result.success(result);
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "根据ID查询店铺信息", description = "根据ID查询店铺详细信息接口")
-    public Result<?> getById(@PathVariable Integer id) {
+    public Result<ShopVO> getById(
+            @Parameter(description = "店铺ID") @PathVariable Integer id) {
         ShopVO shop = shopService.getShopById(id);
-        if (shop != null) {
-            return Result.success(shop);
-        }
-        return Result.fail(201, "店铺不存在");
+        return Result.success(shop);
     }
 
-    @GetMapping("/my-shop")
+    @GetMapping("/current")
     @Operation(summary = "获取当前用户的店铺信息", description = "获取当前登录用户的店铺信息")
-    public Result<?> getMyShop() {
-        return Result.success(shopService.getMyShop());
+    public Result<ShopVO> getCurrentShop() {
+        ShopVO shop = shopService.getMyShop();
+        return Result.success(shop);
     }
 
-    @PostMapping("/add")
+    @PostMapping
     @Operation(summary = "新增店铺", description = "新增店铺信息接口")
-    public Result<?> add(@RequestBody Shop shop) {
-        boolean success = shopService.save(shop);
-        if (success) {
-            return Result.success("新增成功");
-        }
-        return Result.fail(201, "新增失败");
+    public Result<Void> create(@Valid @RequestBody ShopCreateReq shopCreateReq) {
+        shopService.createShop(shopCreateReq);
+        return Result.success();
     }
 
-    @PutMapping("/update")
-    @Operation(summary = "更新店铺", description = "更新店铺信息接口")
-    public Result<?> update(@RequestBody Shop shop) {
-        boolean success = shopService.updateShop(shop);
-        if (success) {
-            return Result.success("更新成功");
-        }
-        return Result.fail(201, "更新失败");
+    @PutMapping("/{id}")
+    @Operation(summary = "更新店铺信息", description = "更新店铺信息接口")
+    public Result<Void> update(
+            @Parameter(description = "店铺ID") @PathVariable Integer id,
+            @Valid @RequestBody ShopUpdateReq shopUpdateReq) {
+        shopUpdateReq.setId(id);
+        shopService.updateShop(shopUpdateReq);
+        return Result.success();
     }
 
-    @DeleteMapping("/delete/{id}")
+    @DeleteMapping("/{id}")
     @Operation(summary = "删除店铺", description = "删除店铺信息接口")
-    public Result<?> delete(@PathVariable Integer id) {
-        boolean success = shopService.removeById(id);
-        if (success) {
-            return Result.success("删除成功");
-        }
-        return Result.fail(201, "删除失败");
+    public Result<Void> delete(
+            @Parameter(description = "店铺ID") @PathVariable Integer id) {
+        shopService.deleteShop(id);
+        return Result.success();
     }
 }
