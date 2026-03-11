@@ -30,6 +30,10 @@ public class Constants {
     /** 产品编号常量 */
     public static final String PRODUCT_CODE_PREFIX = "PROD";
 
+    /** 商品状态常量 */
+    public static final Integer PRODUCT_STATUS_OFFLINE = 0; // 下架
+    public static final Integer PRODUCT_STATUS_ONLINE = 1; // 上架
+
     /** 订单状态常量 */
     public static final Integer ORDER_STATUS_PENDING_PAYMENT = 0; // 待支付
     public static final Integer ORDER_STATUS_PENDING_SHIP = 1; // 待发货

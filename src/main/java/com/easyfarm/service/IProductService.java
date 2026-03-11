@@ -3,12 +3,12 @@ package com.easyfarm.service;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.easyfarm.entity.Product;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.easyfarm.common.BusinessException;
+import com.easyfarm.entity.dto.ProductCreateReq;
 import com.easyfarm.entity.dto.ProductQueryReq;
+import com.easyfarm.entity.dto.ProductUpdateReq;
 import com.easyfarm.entity.vo.ProductVO;
 
-/**
- * 商品服务接口
- */
 public interface IProductService extends IService<Product> {
 
     /**
@@ -19,16 +19,27 @@ public interface IProductService extends IService<Product> {
     IPage<ProductVO> getProductPage(ProductQueryReq queryReq);
 
     /**
-     * 新增商品（自动生成产品编号，自动设置农户和店铺归属）
-     * @param product 商品信息
-     * @return 是否成功
+     * 根据ID查询商品信息
+     * @param id 商品ID
+     * @return 商品信息
      */
-    boolean addProduct(Product product);
+    ProductVO getProductById(Integer id);
+
+    /**
+     * 创建商品
+     * @param productCreateReq 创建参数
+     */
+    void createProduct(ProductCreateReq productCreateReq) throws BusinessException;
 
     /**
      * 更新商品信息
-     * @param product 商品信息
-     * @return 更新结果
+     * @param productUpdateReq 更新参数
      */
-    boolean updateProduct(Product product);
+    void updateProduct(ProductUpdateReq productUpdateReq) throws BusinessException;
+
+    /**
+     * 删除商品
+     * @param id 商品ID
+     */
+    void deleteProduct(Integer id) throws BusinessException;
 }

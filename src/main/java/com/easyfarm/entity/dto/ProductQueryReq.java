@@ -1,6 +1,7 @@
 package com.easyfarm.entity.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -14,9 +15,11 @@ public class ProductQueryReq extends PageDto {
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "商品编码")
+    @Size(max = 50, message = "商品编码长度不能超过50个字符")
     private String productCode;
 
     @Schema(description = "商品名称")
+    @Size(max = 100, message = "商品名称长度不能超过100个字符")
     private String productName;
 
     @Schema(description = "关联农户表ID")

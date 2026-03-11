@@ -3,11 +3,14 @@ package com.easyfarm.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.easyfarm.common.BusinessException;
 import com.easyfarm.common.Constants;
 import com.easyfarm.entity.Farmer;
 import com.easyfarm.entity.Product;
 import com.easyfarm.entity.UserRole;
+import com.easyfarm.entity.dto.ProductCreateReq;
 import com.easyfarm.entity.dto.ProductQueryReq;
+import com.easyfarm.entity.dto.ProductUpdateReq;
 import com.easyfarm.entity.vo.ProductVO;
 import com.easyfarm.mapper.ProductMapper;
 import com.easyfarm.service.IFarmerService;
@@ -19,6 +22,7 @@ import com.easyfarm.service.IShopService;
 import com.easyfarm.service.IUserRoleService;
 import com.easyfarm.utils.ProductCodeGenerator;
 import com.easyfarm.utils.UserContext;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -31,9 +35,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/**
- * 商品服务实现类
- */
 @Service
 public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> implements IProductService {
 
@@ -84,12 +85,117 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         return result;
     }
 
-    /**
-     * 根据用户权限解析农户ID
-     * 管理员可查看所有商品，农户只能查看自己的商品，其他用户无权查看
-     * @param userId 用户ID
-     * @return 农户ID（null表示可查看所有，-1表示无权查看）
-     */
+    @Override
+    public ProductVO getProductById(Integer id) {
+        Product product = getById(id);
+        if (product == null) {
+            throw new BusinessException(201, "商品不存在");
+        }
+        return convertToVo(product);
+    }
+
+    @Override
+    public void createProduct(ProductCreateReq productCreateReq) throws BusinessException {
+        Integer userId = UserContext.getUserId();
+        if (userId == null) {
+            throw new BusinessException(201, "用户未登录");
+        }
+
+        Integer farmerId = getFarmerIdByUserId(userId);
+        if (farmerId == null) {
+            throw new BusinessException(201, "您不是农户，无法创建商品");
+        }
+
+        Product product = new Product();
+        BeanUtils.copyProperties(productCreateReq, product);
+        
+        String productCode = generateProductCode();
+        product.setProductCode(productCode);
+        product.setFarmerId(farmerId);
+        
+        Integer shopId = getShopIdByFarmerId(farmerId);
+        if (shopId != null) {
+            product.setShopId(shopId);
+        }
+        
+        product.setStatus(Constants.PRODUCT_STATUS_OFFLINE);
+        product.setCreatedTime(LocalDateTime.now());
+        product.setUpdatedTime(LocalDateTime.now());
+        product.setIsDeleted(0);
+        
+        save(product);
+    }
+
+    @Override
+    public void updateProduct(ProductUpdateReq productUpdateReq) throws BusinessException {
+        Product existingProduct = getById(productUpdateReq.getId());
+        if (existingProduct == null) {
+            throw new BusinessException(201, "商品不存在");
+        }
+
+        checkProductPermission(existingProduct.getFarmerId());
+
+        if (StringUtils.hasText(productUpdateReq.getCoverImage()) 
+                && !productUpdateReq.getCoverImage().equals(existingProduct.getCoverImage())) {
+            if (StringUtils.hasText(existingProduct.getCoverImage())) {
+                fileStorageService.deleteFile(existingProduct.getCoverImage());
+            }
+        }
+        
+        if (StringUtils.hasText(productUpdateReq.getSliderImages()) 
+                && !productUpdateReq.getSliderImages().equals(existingProduct.getSliderImages())) {
+            deleteRemovedSliderImages(existingProduct.getSliderImages(), productUpdateReq.getSliderImages());
+        }
+        
+        BeanUtils.copyProperties(productUpdateReq, existingProduct, "id", "productCode", "farmerId", "shopId", "createdTime", "isDeleted");
+        existingProduct.setUpdatedTime(LocalDateTime.now());
+        
+        updateById(existingProduct);
+    }
+
+    @Override
+    public void deleteProduct(Integer id) throws BusinessException {
+        Product product = getById(id);
+        if (product == null) {
+            throw new BusinessException(201, "商品不存在");
+        }
+
+        checkProductPermission(product.getFarmerId());
+
+        if (StringUtils.hasText(product.getCoverImage())) {
+            fileStorageService.deleteFile(product.getCoverImage());
+        }
+        
+        if (StringUtils.hasText(product.getSliderImages())) {
+            deleteRemovedSliderImages(product.getSliderImages(), null);
+        }
+
+        removeById(id);
+    }
+
+    private void checkProductPermission(Integer productFarmerId) {
+        Integer userId = UserContext.getUserId();
+        if (userId == null) {
+            throw new BusinessException(201, "用户未登录");
+        }
+
+        List<Integer> roleIds = getUserRoleIds(userId);
+        
+        if (roleIds.contains(Constants.ROLE_SUPER_ID) || roleIds.contains(Constants.ROLE_ADMIN_ID)) {
+            return;
+        }
+        
+        if (roleIds.contains(Constants.ROLE_FARMER_ID)) {
+            Integer farmerId = getFarmerIdByUserId(userId);
+            if (farmerId == null || !farmerId.equals(productFarmerId)) {
+                throw new BusinessException(201, "您无权操作此商品");
+            }
+            return;
+        }
+        
+        throw new BusinessException(201, "您无权操作此商品");
+    }
+
     private Integer resolveFarmerIdByPermission(Integer userId) {
         if (userId == null) {
             return -1;
@@ -140,26 +246,6 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         return farmer != null ? farmer.getId() : null;
     }
 
-    @Override
-    public boolean addProduct(Product product) {
-        String productCode = generateProductCode();
-        product.setProductCode(productCode);
-        
-        Integer userId = UserContext.getUserId();
-        if (userId != null) {
-            Integer farmerId = getFarmerIdByUserId(userId);
-            if (farmerId != null) {
-                product.setFarmerId(farmerId);
-                Integer shopId = getShopIdByFarmerId(farmerId);
-                if (shopId != null) {
-                    product.setShopId(shopId);
-                }
-            }
-        }
-        
-        return save(product);
-    }
-
     /**
      * 根据农户ID获取店铺ID
      * @param farmerId 农户ID
@@ -182,24 +268,6 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         String prefix = Constants.PRODUCT_CODE_PREFIX + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         String maxCode = baseMapper.selectMaxProductCodeByPrefix(prefix);
         return ProductCodeGenerator.generate(maxCode);
-    }
-
-    @Override
-    public boolean updateProduct(Product product) {
-        Product existingProduct = getById(product.getId());
-        if (existingProduct == null) {
-            return false;
-        }
-        
-        if (StringUtils.hasText(existingProduct.getCoverImage()) 
-                && !existingProduct.getCoverImage().equals(product.getCoverImage())) {
-            fileStorageService.deleteFile(existingProduct.getCoverImage());
-        }
-        
-        deleteRemovedSliderImages(existingProduct.getSliderImages(), product.getSliderImages());
-        
-        product.setUpdatedTime(LocalDateTime.now());
-        return updateById(product);
     }
 
     /**
@@ -250,5 +318,17 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         } catch (Exception e) {
             return new ArrayList<>();
         }
+    }
+
+    private ProductVO convertToVo(Product product) {
+        ProductVO vo = new ProductVO();
+        BeanUtils.copyProperties(product, vo);
+        
+        if (product.getCategoryId() != null) {
+            String categoryPath = categoryService.buildCategoryPath(product.getCategoryId());
+            vo.setCategoryPath(categoryPath);
+        }
+        
+        return vo;
     }
 }
