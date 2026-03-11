@@ -19,6 +19,12 @@
             <if test="queryReq.productId != null">
                 AND pd.product_id = #{queryReq.productId}
             </if>
+            <if test="queryReq.statDateStart != null">
+                AND pd.stat_date &gt;= #{queryReq.statDateStart}
+            </if>
+            <if test="queryReq.statDateEnd != null">
+                AND pd.stat_date &lt;= #{queryReq.statDateEnd}
+            </if>
         </where>
         ORDER BY pd.stat_date DESC
     </select>

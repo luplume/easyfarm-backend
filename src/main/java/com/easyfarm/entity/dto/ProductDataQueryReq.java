@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import java.io.Serializable;
+import java.time.LocalDate;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -13,7 +14,12 @@ public class ProductDataQueryReq extends PageDto implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    @Schema(description = "关联商品表ID")
+    @Schema(description = "关联商品ID")
     private Integer productId;
 
+    @Schema(description = "统计日期-开始")
+    private LocalDate statDateStart;
+
+    @Schema(description = "统计日期-结束")
+    private LocalDate statDateEnd;
 }
