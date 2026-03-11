@@ -1,18 +1,18 @@
 package com.easyfarm.mapper;
 
-import com.easyfarm.entity.OrderDetail;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.easyfarm.entity.OrderDetail;
+import com.easyfarm.entity.dto.OrderDetailQueryReq;
+import com.easyfarm.entity.vo.OrderDetailVO;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
-/**
- * <p>
- * 订单明细表 Mapper 接口
- * </p>
- *
- * @author luplume
- * @since 2025-11-07
- */
 @Mapper
 public interface OrderDetailMapper extends BaseMapper<OrderDetail> {
 
+    IPage<OrderDetailVO> selectOrderDetailPage(Page<OrderDetailVO> page, @Param("req") OrderDetailQueryReq req);
+
+    OrderDetailVO selectOrderDetailById(@Param("id") Integer id);
 }

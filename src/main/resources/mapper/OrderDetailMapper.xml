@@ -2,4 +2,53 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.easyfarm.mapper.OrderDetailMapper">
 
+    <resultMap id="OrderDetailVOMap" type="com.easyfarm.entity.vo.OrderDetailVO">
+        <id column="id" property="id"/>
+        <result column="order_id" property="orderId"/>
+        <result column="product_id" property="productId"/>
+        <result column="product_name" property="productName"/>
+        <result column="cover_image" property="coverImage"/>
+        <result column="quantity" property="quantity"/>
+        <result column="unit_price" property="unitPrice"/>
+        <result column="total_price" property="totalPrice"/>
+    </resultMap>
+
+    <select id="selectOrderDetailPage" resultMap="OrderDetailVOMap">
+        SELECT 
+            od.id,
+            od.order_id,
+            od.product_id,
+            p.product_name,
+            p.cover_image,
+            od.quantity,
+            od.unit_price,
+            od.total_price
+        FROM order_detail od
+        LEFT JOIN product p ON od.product_id = p.id
+        <where>
+            <if test="req.orderId != null">
+                AND od.order_id = #{req.orderId}
+            </if>
+            <if test="req.productId != null">
+                AND od.product_id = #{req.productId}
+            </if>
+        </where>
+        ORDER BY od.id DESC
+    </select>
+
+    <select id="selectOrderDetailById" resultMap="OrderDetailVOMap">
+        SELECT 
+            od.id,
+            od.order_id,
+            od.product_id,
+            p.product_name,
+            p.cover_image,
+            od.quantity,
+            od.unit_price,
+            od.total_price
+        FROM order_detail od
+        LEFT JOIN product p ON od.product_id = p.id
+        WHERE od.id = #{id}
+    </select>
+
 </mapper>
