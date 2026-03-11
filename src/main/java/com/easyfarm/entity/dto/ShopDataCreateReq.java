@@ -1,0 +1,33 @@
+package com.easyfarm.entity.dto;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import lombok.Data;
+
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+@Data
+@Schema(description = "店铺数据创建请求")
+public class ShopDataCreateReq implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    @Schema(description = "统计日期")
+    @NotNull(message = "统计日期不能为空")
+    private LocalDate statDate;
+
+    @Schema(description = "关联店铺ID")
+    @NotNull(message = "店铺ID不能为空")
+    private Integer shopId;
+
+    @Schema(description = "订单数")
+    @Min(value = 0, message = "订单数不能为负数")
+    private Integer orderCount;
+
+    @Schema(description = "销售额")
+    @DecimalMin(value = "0.0", message = "销售额不能为负数")
+    private BigDecimal salesAmount;
+}

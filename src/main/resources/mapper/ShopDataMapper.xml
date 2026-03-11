@@ -2,4 +2,37 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.easyfarm.mapper.ShopDataMapper">
 
+    <resultMap id="ShopDataVoResultMap" type="com.easyfarm.entity.vo.ShopDataVo">
+        <id column="id" property="id" />
+        <result column="stat_date" property="statDate" />
+        <result column="shop_id" property="shopId" />
+        <result column="shop_name" property="shopName" />
+        <result column="order_count" property="orderCount" />
+        <result column="sales_amount" property="salesAmount" />
+    </resultMap>
+
+    <select id="selectShopDataByPage" resultMap="ShopDataVoResultMap">
+        SELECT sd.id, sd.stat_date, sd.shop_id, s.shop_name, sd.order_count, sd.sales_amount
+        FROM shop_data sd
+        LEFT JOIN shop s ON sd.shop_id = s.id
+        <where>
+            <if test="queryReq.shopId != null">
+                AND sd.shop_id = #{queryReq.shopId}
+            </if>
+            <if test="queryReq.statDateStart != null">
+                AND sd.stat_date &gt;= #{queryReq.statDateStart}
+            </if>
+            <if test="queryReq.statDateEnd != null">
+                AND sd.stat_date &lt;= #{queryReq.statDateEnd}
+            </if>
+        </where>
+        ORDER BY sd.stat_date DESC
+    </select>
+
+    <select id="selectShopDataById" parameterType="java.lang.Integer" resultMap="ShopDataVoResultMap">
+        SELECT sd.id, sd.stat_date, sd.shop_id, s.shop_name, sd.order_count, sd.sales_amount
+        FROM shop_data sd
+        LEFT JOIN shop s ON sd.shop_id = s.id
+        WHERE sd.id = #{id}
+    </select>
 </mapper>

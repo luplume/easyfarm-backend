@@ -1,16 +1,17 @@
 package com.easyfarm.controller;
 
-import com.easyfarm.entity.ShopData;
+import com.easyfarm.entity.dto.ShopDataCreateReq;
+import com.easyfarm.entity.dto.ShopDataQueryReq;
+import com.easyfarm.entity.dto.ShopDataUpdateReq;
+import com.easyfarm.entity.vo.ShopDataVo;
 import com.easyfarm.service.IShopDataService;
 import com.easyfarm.common.Result;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.easyfarm.entity.dto.ShopDataQueryReq;
 import jakarta.validation.Valid;
 
 @RestController
@@ -21,54 +22,43 @@ public class ShopDataController {
     @Autowired
     private IShopDataService shopDataService;
 
-    @GetMapping("/page")
+    @GetMapping
     @Operation(summary = "分页查询店铺数据列表", description = "分页查询店铺数据列表接口")
-    public Result<?> page(@Valid ShopDataQueryReq shopDataQueryReq) {
-        Page<ShopData> page = new Page<>(shopDataQueryReq.getCurrent(), shopDataQueryReq.getSize());
-        LambdaQueryWrapper<ShopData> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(shopDataQueryReq.getShopId() != null, ShopData::getShopId, shopDataQueryReq.getShopId())
-                .orderByDesc(ShopData::getStatDate);
-        IPage<ShopData> result = shopDataService.page(page, queryWrapper);
+    public Result<IPage<ShopDataVo>> page(@Valid ShopDataQueryReq shopDataQueryReq) {
+        IPage<ShopDataVo> result = shopDataService.getShopDataByPage(shopDataQueryReq);
         return Result.success(result);
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "根据ID查询店铺数据信息", description = "根据ID查询店铺数据详细信息接口")
-    public Result<?> getById(@PathVariable Integer id) {
-        ShopData shopData = shopDataService.getById(id);
-        if (shopData != null) {
-            return Result.success(shopData);
-        }
-        return Result.fail(201, "店铺数据不存在");
+    public Result<ShopDataVo> getById(
+            @Parameter(description = "店铺数据ID") @PathVariable Integer id) {
+        ShopDataVo shopData = shopDataService.getShopDataById(id);
+        return Result.success(shopData);
     }
 
-    @PostMapping("/add")
+    @PostMapping
     @Operation(summary = "新增店铺数据", description = "新增店铺数据信息接口")
-    public Result<?> add(@RequestBody ShopData shopData) {
-        boolean success = shopDataService.save(shopData);
-        if (success) {
-            return Result.success("新增成功");
-        }
-        return Result.fail(201, "新增失败");
+    public Result<Void> create(@Valid @RequestBody ShopDataCreateReq shopDataCreateReq) {
+        shopDataService.createShopData(shopDataCreateReq);
+        return Result.success();
     }
 
-    @PutMapping("/update")
+    @PutMapping("/{id}")
     @Operation(summary = "更新店铺数据信息", description = "更新店铺数据信息接口")
-    public Result<?> update(@RequestBody ShopData shopData) {
-        boolean success = shopDataService.updateById(shopData);
-        if (success) {
-            return Result.success("更新成功");
-        }
-        return Result.fail(201, "更新失败");
+    public Result<Void> update(
+            @Parameter(description = "店铺数据ID") @PathVariable Integer id,
+            @Valid @RequestBody ShopDataUpdateReq shopDataUpdateReq) {
+        shopDataUpdateReq.setId(id);
+        shopDataService.updateShopData(shopDataUpdateReq);
+        return Result.success();
     }
 
-    @DeleteMapping("/delete/{id}")
+    @DeleteMapping("/{id}")
     @Operation(summary = "删除店铺数据", description = "删除店铺数据信息接口")
-    public Result<?> delete(@PathVariable Integer id) {
-        boolean success = shopDataService.removeById(id);
-        if (success) {
-            return Result.success("删除成功");
-        }
-        return Result.fail(201, "删除失败");
+    public Result<Void> delete(
+            @Parameter(description = "店铺数据ID") @PathVariable Integer id) {
+        shopDataService.deleteShopData(id);
+        return Result.success();
     }
 }
