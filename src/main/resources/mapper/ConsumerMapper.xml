@@ -2,4 +2,46 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.easyfarm.mapper.ConsumerMapper">
 
+    <resultMap id="ConsumerVoMap" type="com.easyfarm.entity.vo.ConsumerVo">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="username" property="username"/>
+        <result column="phone" property="phone"/>
+        <result column="nickname" property="nickname"/>
+        <result column="gender" property="gender"/>
+        <result column="real_name" property="realName"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <select id="selectConsumerPage" resultMap="ConsumerVoMap">
+        SELECT 
+            c.id,
+            c.user_id,
+            u.username,
+            u.phone,
+            c.nickname,
+            c.gender,
+            c.real_name,
+            c.created_time,
+            c.updated_time
+        FROM consumer c
+        LEFT JOIN user u ON c.user_id = u.id
+        <where>
+            <if test="req.userId != null">
+                AND c.user_id = #{req.userId}
+            </if>
+            <if test="req.nickname != null and req.nickname != ''">
+                AND c.nickname LIKE CONCAT('%', #{req.nickname}, '%')
+            </if>
+            <if test="req.realName != null and req.realName != ''">
+                AND c.real_name LIKE CONCAT('%', #{req.realName}, '%')
+            </if>
+            <if test="req.phone != null and req.phone != ''">
+                AND u.phone LIKE CONCAT('%', #{req.phone}, '%')
+            </if>
+        </where>
+        ORDER BY c.created_time DESC
+    </select>
+
 </mapper>
