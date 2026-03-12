@@ -1,78 +1,64 @@
 package com.easyfarm.controller;
 
-import com.easyfarm.entity.ContentOperation;
+import com.easyfarm.entity.dto.ContentOperationCreateReq;
+import com.easyfarm.entity.dto.ContentOperationQueryReq;
+import com.easyfarm.entity.dto.ContentOperationUpdateReq;
+import com.easyfarm.entity.vo.ContentOperationVo;
 import com.easyfarm.service.IContentOperationService;
 import com.easyfarm.common.Result;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.easyfarm.entity.dto.ContentOperationQueryReq;
 import jakarta.validation.Valid;
-import org.springframework.util.StringUtils;
 
 @RestController
-@RequestMapping("/api/content-operation")
+@RequestMapping("/api/content-operations")
 @Tag(name = "内容运营管理", description = "内容运营相关的API")
 public class ContentOperationController {
 
     @Autowired
     private IContentOperationService contentOperationService;
 
-    @GetMapping("/page")
+    @GetMapping
     @Operation(summary = "分页查询内容运营列表", description = "分页查询内容运营列表接口")
-    public Result<?> page(@Valid ContentOperationQueryReq contentOperationQueryReq) {
-        Page<ContentOperation> page = new Page<>(contentOperationQueryReq.getCurrent(), contentOperationQueryReq.getSize());
-        LambdaQueryWrapper<ContentOperation> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.like(StringUtils.hasText(contentOperationQueryReq.getTitle()), ContentOperation::getTitle, contentOperationQueryReq.getTitle())
-                .eq(StringUtils.hasText(contentOperationQueryReq.getType()), ContentOperation::getType, contentOperationQueryReq.getType())
-                .eq(contentOperationQueryReq.getStatus() != null, ContentOperation::getStatus, contentOperationQueryReq.getStatus())
-                .orderByAsc(ContentOperation::getSort)
-                .orderByDesc(ContentOperation::getCreateTime);
-        IPage<ContentOperation> result = contentOperationService.page(page, queryWrapper);
+    public Result<IPage<ContentOperationVo>> page(@Valid ContentOperationQueryReq contentOperationQueryReq) {
+        IPage<ContentOperationVo> result = contentOperationService.getContentOperationsByPage(contentOperationQueryReq);
         return Result.success(result);
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "根据ID查询内容运营信息", description = "根据ID查询内容运营详细信息接口")
-    public Result<?> getById(@PathVariable Integer id) {
-        ContentOperation contentOperation = contentOperationService.getById(id);
-        if (contentOperation != null) {
-            return Result.success(contentOperation);
-        }
-        return Result.fail(201, "内容运营不存在");
+    public Result<ContentOperationVo> getById(
+            @Parameter(description = "内容ID") @PathVariable Integer id) {
+        ContentOperationVo contentOperation = contentOperationService.getContentOperationById(id);
+        return Result.success(contentOperation);
     }
 
-    @PostMapping("/add")
+    @PostMapping
     @Operation(summary = "新增内容运营", description = "新增内容运营信息接口")
-    public Result<?> add(@RequestBody ContentOperation contentOperation) {
-        boolean success = contentOperationService.save(contentOperation);
-        if (success) {
-            return Result.success("新增成功");
-        }
-        return Result.fail(201, "新增失败");
+    public Result<Void> create(@Valid @RequestBody ContentOperationCreateReq contentOperationCreateReq) {
+        contentOperationService.createContentOperation(contentOperationCreateReq);
+        return Result.success();
     }
 
-    @PutMapping("/update")
+    @PutMapping("/{id}")
     @Operation(summary = "更新内容运营信息", description = "更新内容运营信息接口")
-    public Result<?> update(@RequestBody ContentOperation contentOperation) {
-        boolean success = contentOperationService.updateById(contentOperation);
-        if (success) {
-            return Result.success("更新成功");
-        }
-        return Result.fail(201, "更新失败");
+    public Result<Void> update(
+            @Parameter(description = "内容ID") @PathVariable Integer id,
+            @Valid @RequestBody ContentOperationUpdateReq contentOperationUpdateReq) {
+        contentOperationUpdateReq.setId(id);
+        contentOperationService.updateContentOperation(contentOperationUpdateReq);
+        return Result.success();
     }
 
-    @DeleteMapping("/delete/{id}")
+    @DeleteMapping("/{id}")
     @Operation(summary = "删除内容运营", description = "删除内容运营信息接口")
-    public Result<?> delete(@PathVariable Integer id) {
-        boolean success = contentOperationService.removeById(id);
-        if (success) {
-            return Result.success("删除成功");
-        }
-        return Result.fail(201, "删除失败");
+    public Result<Void> delete(
+            @Parameter(description = "内容ID") @PathVariable Integer id) {
+        contentOperationService.deleteContentOperation(id);
+        return Result.success();
     }
 }
