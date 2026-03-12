@@ -9,7 +9,7 @@ import java.io.Serializable;
 @EqualsAndHashCode(callSuper = true)
 @Data
 @Schema(description = "购物车查询请求")
-public class ShoppingCartQueryReq extends PageDto implements Serializable {
+public class CartQueryReq extends PageDto implements Serializable {
 
     private static final long serialVersionUID = 1L;
 

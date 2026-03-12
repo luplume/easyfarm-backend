@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.easyfarm.mapper.CartMapper">
+
+    <resultMap id="CartVoMap" type="com.easyfarm.entity.vo.CartVo">
+        <id column="id" property="id"/>
+        <result column="consumer_id" property="consumerId"/>
+        <result column="consumer_nickname" property="consumerNickname"/>
+        <result column="product_id" property="productId"/>
+        <result column="product_name" property="productName"/>
+        <result column="product_cover_image" property="productCoverImage"/>
+        <result column="product_price" property="productPrice"/>
+        <result column="product_stock" property="productStock"/>
+        <result column="quantity" property="quantity"/>
+        <result column="subtotal" property="subtotal"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <select id="selectCartPage" resultMap="CartVoMap">
+        SELECT 
+            sc.id,
+            sc.consumer_id,
+            c.nickname AS consumer_nickname,
+            sc.product_id,
+            p.product_name,
+            p.cover_image AS product_cover_image,
+            p.price AS product_price,
+            p.stock AS product_stock,
+            sc.quantity,
+            (p.price * sc.quantity) AS subtotal,
+            sc.created_time,
+            sc.updated_time
+        FROM shopping_cart sc
+        LEFT JOIN consumer c ON sc.consumer_id = c.id
+        LEFT JOIN product p ON sc.product_id = p.id
+        <where>
+            <if test="req.consumerId != null">
+                AND sc.consumer_id = #{req.consumerId}
+            </if>
+            <if test="req.productId != null">
+                AND sc.product_id = #{req.productId}
+            </if>
+        </where>
+        ORDER BY sc.created_time DESC
+    </select>
+
+</mapper>

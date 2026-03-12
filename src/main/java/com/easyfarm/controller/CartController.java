@@ -1,75 +1,62 @@
 package com.easyfarm.controller;
 
-import com.easyfarm.entity.ShoppingCart;
-import com.easyfarm.service.IShoppingCartService;
+import com.easyfarm.entity.dto.*;
+import com.easyfarm.entity.vo.CartVo;
+import com.easyfarm.service.ICartService;
 import com.easyfarm.common.Result;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.easyfarm.entity.dto.ShoppingCartQueryReq;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping("/api/cart")
+@RequestMapping("/api/carts")
 @Tag(name = "购物车管理", description = "购物车相关的API")
 public class CartController {
 
     @Autowired
-    private IShoppingCartService shoppingCartService;
+    private ICartService cartService;
 
-    @GetMapping("/page")
+    @GetMapping
     @Operation(summary = "分页查询购物车列表", description = "分页查询购物车列表接口")
-    public Result<?> page(@Valid ShoppingCartQueryReq shoppingCartQueryReq) {
-        Page<ShoppingCart> page = new Page<>(shoppingCartQueryReq.getCurrent(), shoppingCartQueryReq.getSize());
-        LambdaQueryWrapper<ShoppingCart> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(shoppingCartQueryReq.getConsumerId() != null, ShoppingCart::getConsumerId, shoppingCartQueryReq.getConsumerId())
-                .eq(shoppingCartQueryReq.getProductId() != null, ShoppingCart::getProductId, shoppingCartQueryReq.getProductId())
-                .orderByDesc(ShoppingCart::getCreatedTime);
-        IPage<ShoppingCart> result = shoppingCartService.page(page, queryWrapper);
+    public Result<IPage<CartVo>> page(@Valid CartQueryReq cartQueryReq) {
+        IPage<CartVo> result = cartService.getCartsByPage(cartQueryReq);
         return Result.success(result);
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "根据ID查询购物车信息", description = "根据ID查询购物车详细信息接口")
-    public Result<?> getById(@PathVariable Integer id) {
-        ShoppingCart shoppingCart = shoppingCartService.getById(id);
-        if (shoppingCart != null) {
-            return Result.success(shoppingCart);
-        }
-        return Result.fail(201, "购物车记录不存在");
+    public Result<CartVo> getById(
+            @Parameter(description = "购物车ID") @PathVariable Integer id) {
+        CartVo cart = cartService.getCartById(id);
+        return Result.success(cart);
     }
 
-    @PostMapping("/add")
+    @PostMapping
     @Operation(summary = "新增购物车", description = "新增购物车信息接口")
-    public Result<?> add(@RequestBody ShoppingCart shoppingCart) {
-        boolean success = shoppingCartService.save(shoppingCart);
-        if (success) {
-            return Result.success("新增成功");
-        }
-        return Result.fail(201, "新增失败");
+    public Result<Void> create(@Valid @RequestBody CartCreateReq cartCreateReq) {
+        cartService.createCart(cartCreateReq);
+        return Result.success();
     }
 
-    @PutMapping("/update")
+    @PutMapping("/{id}")
     @Operation(summary = "更新购物车信息", description = "更新购物车信息接口")
-    public Result<?> update(@RequestBody ShoppingCart shoppingCart) {
-        boolean success = shoppingCartService.updateById(shoppingCart);
-        if (success) {
-            return Result.success("更新成功");
-        }
-        return Result.fail(201, "更新失败");
+    public Result<Void> update(
+            @Parameter(description = "购物车ID") @PathVariable Integer id,
+            @Valid @RequestBody CartUpdateReq cartUpdateReq) {
+        cartUpdateReq.setId(id);
+        cartService.updateCart(cartUpdateReq);
+        return Result.success();
     }
 
-    @DeleteMapping("/delete/{id}")
+    @DeleteMapping("/{id}")
     @Operation(summary = "删除购物车", description = "删除购物车信息接口")
-    public Result<?> delete(@PathVariable Integer id) {
-        boolean success = shoppingCartService.removeById(id);
-        if (success) {
-            return Result.success("删除成功");
-        }
-        return Result.fail(201, "删除失败");
+    public Result<Void> delete(
+            @Parameter(description = "购物车ID") @PathVariable Integer id) {
+        cartService.deleteCart(id);
+        return Result.success();
     }
 }
