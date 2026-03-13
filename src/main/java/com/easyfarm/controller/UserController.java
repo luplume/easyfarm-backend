@@ -4,12 +4,14 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.easyfarm.common.Result;
 import com.easyfarm.entity.dto.UpdateCurrentUserReq;
 import com.easyfarm.entity.dto.UpdatePasswordReq;
-import com.easyfarm.entity.dto.UserDto;
+import com.easyfarm.entity.dto.UserCreateReq;
 import com.easyfarm.entity.dto.UserQueryReq;
+import com.easyfarm.entity.dto.UserUpdateReq;
 import com.easyfarm.entity.vo.CurrentUserVo;
 import com.easyfarm.entity.vo.UserVo;
 import com.easyfarm.service.IUserService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,29 +32,33 @@ public class UserController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "根据id查询用户信息", description = "根据id查询用户信息接口")
-    public Result<UserVo> getById(@PathVariable Integer id) {
+    @Operation(summary = "根据ID查询用户信息", description = "根据ID查询用户信息接口")
+    public Result<UserVo> getById(
+            @Parameter(description = "用户ID") @PathVariable Integer id) {
         return Result.success(userService.getUserById(id));
     }
 
     @PostMapping
     @Operation(summary = "新增用户", description = "新增用户接口")
-    public Result<Void> add(@Valid @RequestBody UserDto userDto) {
-        userService.addUser(userDto);
+    public Result<Void> create(@Valid @RequestBody UserCreateReq userCreateReq) {
+        userService.createUser(userCreateReq);
         return Result.success();
     }
     
     @PutMapping("/{id}")
-    @Operation(summary = "修改用户", description = "修改用户接口")
-    public Result<Void> update(@PathVariable Integer id, @Valid @RequestBody UserDto userDto) {
-        userDto.setId(id);
-        userService.updateUser(userDto);
+    @Operation(summary = "更新用户信息", description = "更新用户信息接口")
+    public Result<Void> update(
+            @Parameter(description = "用户ID") @PathVariable Integer id,
+            @Valid @RequestBody UserUpdateReq userUpdateReq) {
+        userUpdateReq.setId(id);
+        userService.updateUser(userUpdateReq);
         return Result.success();
     }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "删除用户", description = "删除用户接口")
-    public Result<Void> delete(@PathVariable Integer id) {
+    public Result<Void> delete(
+            @Parameter(description = "用户ID") @PathVariable Integer id) {
         userService.deleteUser(id);
         return Result.success();
     }

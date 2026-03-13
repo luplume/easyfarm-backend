@@ -3,8 +3,9 @@ package com.easyfarm.service;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.easyfarm.entity.dto.UpdateCurrentUserReq;
 import com.easyfarm.entity.dto.UpdatePasswordReq;
-import com.easyfarm.entity.dto.UserDto;
+import com.easyfarm.entity.dto.UserCreateReq;
 import com.easyfarm.entity.dto.UserQueryReq;
+import com.easyfarm.entity.dto.UserUpdateReq;
 import com.easyfarm.entity.vo.CurrentUserVo;
 import com.easyfarm.entity.vo.UserVo;
 import com.easyfarm.entity.User;
@@ -21,7 +22,7 @@ public interface IUserService extends IService<User> {
     IPage<UserVo> getUsersByPage(UserQueryReq userQueryReq);
 
     /**
-     * 根据id查询用户
+     * 根据id查询用户信息
      * @param id 用户id
      * @return 用户信息
      */
@@ -29,34 +30,31 @@ public interface IUserService extends IService<User> {
 
     /**
      * 获取当前登录用户信息
-     * @return 用户信息
-     * @throws BusinessException 业务异常
+     * @return 当前登录用户信息
      */
     CurrentUserVo getCurrentUserInfo() throws BusinessException;
-    
-    /**
-     * 新增用户
-     * @param userDto 用户信息
-     */
-    void addUser(UserDto userDto);
 
     /**
-     * 修改用户
-     * @param userDto 用户信息
+     * 创建用户
+     * @param userCreateReq 创建参数
      */
-    void updateUser(UserDto userDto);
+    void createUser(UserCreateReq userCreateReq);
 
     /**
-     * 更新当前用户信息
-     * @param req 修改信息
-     * @throws BusinessException 业务异常
+     * 更新用户信息
+     * @param userUpdateReq 更新参数
+     */
+    void updateUser(UserUpdateReq userUpdateReq);
+
+    /**
+     * 更新当前登录用户信息
+     * @param req 更新参数
      */
     void updateCurrentUser(UpdateCurrentUserReq req) throws BusinessException;
 
     /**
-     * 修改当前用户密码
-     * @param req 修改信息
-     * @throws BusinessException 业务异常
+     * 更新当前登录用户密码
+     * @param req 更新参数
      */
     void updatePassword(UpdatePasswordReq req) throws BusinessException;
 
