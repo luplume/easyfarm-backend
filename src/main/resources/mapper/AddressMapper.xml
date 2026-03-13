@@ -2,4 +2,46 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.easyfarm.mapper.AddressMapper">
 
+    <resultMap id="AddressVoMap" type="com.easyfarm.entity.vo.AddressVo">
+        <id column="id" property="id"/>
+        <result column="consumer_id" property="consumerId"/>
+        <result column="receiver" property="receiver"/>
+        <result column="phone" property="phone"/>
+        <result column="province" property="province"/>
+        <result column="city" property="city"/>
+        <result column="district" property="district"/>
+        <result column="detail_address" property="detailAddress"/>
+        <result column="is_default" property="isDefault"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <select id="selectAddressPage" resultMap="AddressVoMap">
+        SELECT 
+            id,
+            consumer_id,
+            receiver,
+            phone,
+            province,
+            city,
+            district,
+            detail_address,
+            is_default,
+            created_time,
+            updated_time
+        FROM address
+        <where>
+            <if test="req.consumerId != null">
+                AND consumer_id = #{req.consumerId}
+            </if>
+            <if test="req.receiver != null and req.receiver != ''">
+                AND receiver LIKE CONCAT('%', #{req.receiver}, '%')
+            </if>
+            <if test="req.phone != null and req.phone != ''">
+                AND phone = #{req.phone}
+            </if>
+        </where>
+        ORDER BY is_default DESC, created_time DESC
+    </select>
+
 </mapper>

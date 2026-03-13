@@ -1,77 +1,71 @@
 package com.easyfarm.controller;
 
-import com.easyfarm.entity.Address;
+import com.easyfarm.entity.dto.*;
+import com.easyfarm.entity.vo.AddressVo;
 import com.easyfarm.service.IAddressService;
 import com.easyfarm.common.Result;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.easyfarm.entity.dto.AddressQueryReq;
 import jakarta.validation.Valid;
-import org.springframework.util.StringUtils;
 
 @RestController
-@RequestMapping("/api/address")
+@RequestMapping("/api/addresses")
 @Tag(name = "收货地址管理", description = "收货地址相关的API")
 public class AddressController {
 
     @Autowired
     private IAddressService addressService;
 
-    @GetMapping("/page")
+    @GetMapping
     @Operation(summary = "分页查询收货地址列表", description = "分页查询收货地址列表接口")
-    public Result<?> page(@Valid AddressQueryReq addressQueryReq) {
-        Page<Address> page = new Page<>(addressQueryReq.getCurrent(), addressQueryReq.getSize());
-        LambdaQueryWrapper<Address> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(addressQueryReq.getConsumerId() != null, Address::getConsumerId, addressQueryReq.getConsumerId())
-                .like(StringUtils.hasText(addressQueryReq.getReceiver()), Address::getReceiver, addressQueryReq.getReceiver())
-                .eq(StringUtils.hasText(addressQueryReq.getPhone()), Address::getPhone, addressQueryReq.getPhone())
-                .orderByDesc(Address::getCreatedTime);
-        IPage<Address> result = addressService.page(page, queryWrapper);
+    public Result<IPage<AddressVo>> page(@Valid AddressQueryReq addressQueryReq) {
+        IPage<AddressVo> result = addressService.getAddressesByPage(addressQueryReq);
         return Result.success(result);
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "根据ID查询收货地址信息", description = "根据ID查询收货地址详细信息接口")
-    public Result<?> getById(@PathVariable Integer id) {
-        Address address = addressService.getById(id);
-        if (address != null) {
-            return Result.success(address);
-        }
-        return Result.fail(201, "收货地址不存在");
+    public Result<AddressVo> getById(
+            @Parameter(description = "收货地址ID") @PathVariable Integer id) {
+        AddressVo address = addressService.getAddressById(id);
+        return Result.success(address);
     }
 
-    @PostMapping("/add")
+    @PostMapping
     @Operation(summary = "新增收货地址", description = "新增收货地址信息接口")
-    public Result<?> add(@RequestBody Address address) {
-        boolean success = addressService.save(address);
-        if (success) {
-            return Result.success("新增成功");
-        }
-        return Result.fail(201, "新增失败");
+    public Result<Void> create(@Valid @RequestBody AddressCreateReq addressCreateReq) {
+        addressService.createAddress(addressCreateReq);
+        return Result.success();
     }
 
-    @PutMapping("/update")
+    @PutMapping("/{id}")
     @Operation(summary = "更新收货地址信息", description = "更新收货地址信息接口")
-    public Result<?> update(@RequestBody Address address) {
-        boolean success = addressService.updateById(address);
-        if (success) {
-            return Result.success("更新成功");
-        }
-        return Result.fail(201, "更新失败");
+    public Result<Void> update(
+            @Parameter(description = "收货地址ID") @PathVariable Integer id,
+            @Valid @RequestBody AddressUpdateReq addressUpdateReq) {
+        addressUpdateReq.setId(id);
+        addressService.updateAddress(addressUpdateReq);
+        return Result.success();
     }
 
-    @DeleteMapping("/delete/{id}")
+    @DeleteMapping("/{id}")
     @Operation(summary = "删除收货地址", description = "删除收货地址信息接口")
-    public Result<?> delete(@PathVariable Integer id) {
-        boolean success = addressService.removeById(id);
-        if (success) {
-            return Result.success("删除成功");
-        }
-        return Result.fail(201, "删除失败");
+    public Result<Void> delete(
+            @Parameter(description = "收货地址ID") @PathVariable Integer id) {
+        addressService.deleteAddress(id);
+        return Result.success();
+    }
+
+    @PutMapping("/{id}/default")
+    @Operation(summary = "设置默认地址", description = "设置默认收货地址接口")
+    public Result<Void> setDefault(
+            @Parameter(description = "收货地址ID") @PathVariable Integer id,
+            @Parameter(description = "消费者ID") @RequestParam Integer consumerId) {
+        addressService.setDefaultAddress(id, consumerId);
+        return Result.success();
     }
 }

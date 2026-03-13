@@ -1,18 +1,16 @@
 package com.easyfarm.mapper;
 
-import com.easyfarm.entity.Address;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.easyfarm.entity.Address;
+import com.easyfarm.entity.dto.AddressQueryReq;
+import com.easyfarm.entity.vo.AddressVo;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
-/**
- * <p>
- * 收货地址表 Mapper 接口
- * </p>
- *
- * @author luplume
- * @since 2025-11-07
- */
 @Mapper
 public interface AddressMapper extends BaseMapper<Address> {
 
+    IPage<AddressVo> selectAddressPage(Page<AddressVo> page, @Param("req") AddressQueryReq req);
 }
