@@ -134,12 +134,11 @@ public class FarmerServiceImpl extends ServiceImpl<FarmerMapper, Farmer> impleme
         }
 
         switch (existingFarmer.getStatus()) {
-            case 1:
-                throw new BusinessException(201, "认证申请待审核，请勿重复提交");
             case 2:
                 throw new BusinessException(201, "您已完成认证，无需重复提交");
             case 4:
                 throw new BusinessException(201, "您的认证已被禁用，请联系管理员");
+            case 1:
             case 0:
             case 3:
                 if (StringUtils.hasText(existingFarmer.getCertificationImage()) 
