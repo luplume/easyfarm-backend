@@ -209,6 +209,15 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
             }
         }
 
+        if (StringUtils.hasText(req.getPhone()) && !req.getPhone().equals(currentUser.getPhone())) {
+            LambdaQueryWrapper<User> phoneWrapper = new LambdaQueryWrapper<>();
+            phoneWrapper.eq(User::getPhone, req.getPhone())
+                    .ne(User::getId, userId);
+            if (this.count(phoneWrapper) > 0) {
+                throw new BusinessException(201, "手机号已被其他用户使用");
+            }
+        }
+
         BeanUtils.copyProperties(req, currentUser);
         currentUser.setUpdatedTime(LocalDateTime.now());
 
