@@ -61,6 +61,13 @@ public class ShopController {
         return Result.success();
     }
 
+    @PutMapping("/status")
+    @Operation(summary = "切换店铺状态", description = "切换店铺营业状态接口")
+    public Result<Void> toggleStatus(@RequestParam Integer status) {
+        shopService.toggleStatus(status);
+        return Result.success();
+    }
+
     @DeleteMapping("/{id}")
     @Operation(summary = "删除店铺", description = "删除店铺信息接口")
     public Result<Void> delete(

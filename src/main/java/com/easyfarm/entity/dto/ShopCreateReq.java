@@ -13,9 +13,7 @@ import java.io.Serializable;
 public class ShopCreateReq implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    @Schema(description = "关联农户ID")
-    @NotNull(message = "农户ID不能为空")
-    private Integer farmerId;
+
 
     @Schema(description = "店铺名称")
     @NotBlank(message = "店铺名称不能为空")

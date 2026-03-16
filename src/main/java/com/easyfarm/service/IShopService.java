@@ -24,13 +24,40 @@ public interface IShopService extends IService<Shop> {
      */
     ShopVO getShopById(Integer id);
 
+    /**
+     * 根据农户ID查询店铺信息
+     * @param farmerId 农户ID
+     * @return 店铺信息
+     */
     ShopVO getShopByFarmerId(Integer farmerId);
 
+    /**
+     * 获取当前登录用户的店铺信息
+     * @return 店铺信息
+     */
     ShopVO getMyShop();
 
+    /**
+     * 创建店铺
+     * @param shopCreateReq 创建店铺请求参数
+     */
     void createShop(ShopCreateReq shopCreateReq);
 
+    /**
+     * 更新店铺信息
+     * @param shopUpdateReq 更新店铺请求参数
+     */
     void updateShop(ShopUpdateReq shopUpdateReq);
 
+    /**
+     * 切换店铺状态
+     * @param status 状态
+     */
+    void toggleStatus(Integer status);
+
+    /**
+     * 删除店铺
+     * @param id 店铺ID
+     */
     void deleteShop(Integer id);
 }

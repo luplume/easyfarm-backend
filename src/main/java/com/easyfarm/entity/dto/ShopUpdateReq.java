@@ -13,7 +13,6 @@ public class ShopUpdateReq implements Serializable {
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "店铺ID")
-    @NotNull(message = "店铺ID不能为空")
     private Integer id;
 
     @Schema(description = "店铺名称")

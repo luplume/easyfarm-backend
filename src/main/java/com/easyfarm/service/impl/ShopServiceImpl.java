@@ -63,24 +63,33 @@ public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop> implements IS
         }
 
         ShopVO shop = baseMapper.selectShopVOByFarmerId(farmer.getId());
-        if (shop == null) {
-            throw new BusinessException(201, "您还没有店铺，请先创建店铺");
-        }
-
         return shop;
     }
 
     @Override
     public void createShop(ShopCreateReq shopCreateReq) {
+        Integer userId = UserContext.getUserId();
+        if (userId == null) {
+            throw new BusinessException(201, "用户未登录");
+        }
+
+        LambdaQueryWrapper<Farmer> farmerQuery = new LambdaQueryWrapper<>();
+        farmerQuery.eq(Farmer::getUserId, userId);
+        Farmer farmer = farmerService.getOne(farmerQuery);
+        if (farmer == null) {
+            throw new BusinessException(201, "您还不是农户，请先申请农户认证");
+        }
+
         LambdaQueryWrapper<Shop> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(Shop::getFarmerId, shopCreateReq.getFarmerId());
+        queryWrapper.eq(Shop::getFarmerId, farmer.getId());
         Shop existingShop = getOne(queryWrapper);
         if (existingShop != null) {
-            throw new BusinessException(201, "该农户已有店铺，不能重复创建");
+            throw new BusinessException(201, "您已有店铺，不能重复创建");
         }
 
         Shop shop = new Shop();
         BeanUtils.copyProperties(shopCreateReq, shop);
+        shop.setFarmerId(farmer.getId());
         shop.setStatus(1);
         shop.setOpenTime(LocalDateTime.now());
         shop.setCreatedTime(LocalDateTime.now());
@@ -102,6 +111,30 @@ public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop> implements IS
 
         Shop shop = new Shop();
         BeanUtils.copyProperties(shopUpdateReq, shop);
+        shop.setUpdatedTime(LocalDateTime.now());
+        updateById(shop);
+    }
+
+    @Override
+    public void toggleStatus(Integer status) {
+        Integer userId = UserContext.getUserId();
+        if (userId == null) {
+            throw new BusinessException(201, "用户未登录");
+        }
+
+        LambdaQueryWrapper<Farmer> farmerQuery = new LambdaQueryWrapper<>();
+        farmerQuery.eq(Farmer::getUserId, userId);
+        Farmer farmer = farmerService.getOne(farmerQuery);
+        if (farmer == null) {
+            throw new BusinessException(201, "您还不是农户，请先申请农户认证");
+        }
+
+        Shop shop = getOne(new LambdaQueryWrapper<Shop>().eq(Shop::getFarmerId, farmer.getId()));
+        if (shop == null) {
+            throw new BusinessException(201, "店铺不存在");
+        }
+
+        shop.setStatus(status);
         shop.setUpdatedTime(LocalDateTime.now());
         updateById(shop);
     }
