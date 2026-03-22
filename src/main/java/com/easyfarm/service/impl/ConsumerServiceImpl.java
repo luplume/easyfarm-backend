@@ -12,7 +12,7 @@ import com.easyfarm.mapper.ConsumerMapper;
 import com.easyfarm.mapper.UserMapper;
 import com.easyfarm.service.IConsumerService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.easyfarm.utils.UserContext;
+import com.easyfarm.security.UserContext;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;

@@ -16,7 +16,7 @@ import com.easyfarm.mapper.UserRoleMapper;
 import com.easyfarm.service.IFarmerService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easyfarm.service.IFileStorageService;
-import com.easyfarm.utils.UserContext;
+import com.easyfarm.security.UserContext;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -103,11 +103,8 @@ public class FarmerServiceImpl extends ServiceImpl<FarmerMapper, Farmer> impleme
     }
 
     @Override
-    public void auth(FarmerAuthReq farmerAuthReq) throws BusinessException {
+    public void auth(FarmerAuthReq farmerAuthReq) {
         Integer userId = UserContext.getUserId();
-        if (userId == null) {
-            throw new BusinessException(201, "用户未登录");
-        }
 
         Farmer idCardFarmer = baseMapper.selectOne(
                 new LambdaQueryWrapper<Farmer>()

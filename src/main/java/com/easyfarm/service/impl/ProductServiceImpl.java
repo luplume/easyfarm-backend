@@ -21,7 +21,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easyfarm.service.IShopService;
 import com.easyfarm.service.IUserRoleService;
 import com.easyfarm.utils.ProductCodeGenerator;
-import com.easyfarm.utils.UserContext;
+import com.easyfarm.security.UserContext;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -95,11 +95,8 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
     }
 
     @Override
-    public void createProduct(ProductCreateReq productCreateReq) throws BusinessException {
+    public void createProduct(ProductCreateReq productCreateReq) {
         Integer userId = UserContext.getUserId();
-        if (userId == null) {
-            throw new BusinessException(201, "用户未登录");
-        }
 
         Integer farmerId = getFarmerIdByUserId(userId);
         if (farmerId == null) {
@@ -175,9 +172,6 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
 
     private void checkProductPermission(Integer productFarmerId) {
         Integer userId = UserContext.getUserId();
-        if (userId == null) {
-            throw new BusinessException(201, "用户未登录");
-        }
 
         List<Integer> roleIds = getUserRoleIds(userId);
         

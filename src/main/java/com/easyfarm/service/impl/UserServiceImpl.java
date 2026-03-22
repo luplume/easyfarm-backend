@@ -16,7 +16,7 @@ import com.easyfarm.service.*;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easyfarm.common.BusinessException;
 import com.easyfarm.common.Constants;
-import com.easyfarm.utils.UserContext;
+import com.easyfarm.security.UserContext;
 
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -64,11 +64,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     }
 
     @Override
-    public CurrentUserVo getCurrentUserInfo() throws BusinessException {
+    public CurrentUserVo getCurrentUserInfo() {
         Integer userId = UserContext.getUserId();
-        if (userId == null) {
-            throw new BusinessException(201, "用户未登录");
-        }
 
         CurrentUserVo userVo = userMapper.selectCurrentUserById(userId);
         if (userVo == null) {
@@ -189,11 +186,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     }
 
     @Override
-    public void updateCurrentUser(UpdateCurrentUserReq req) throws BusinessException {
+    public void updateCurrentUser(UpdateCurrentUserReq req) {
         Integer userId = UserContext.getUserId();
-        if (userId == null) {
-            throw new BusinessException(201, "用户未登录");
-        }
 
         User currentUser = this.getById(userId);
         if (currentUser == null) {
@@ -228,11 +222,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     }
 
     @Override
-    public void updatePassword(UpdatePasswordReq req) throws BusinessException {
+    public void updatePassword(UpdatePasswordReq req) {
         Integer userId = UserContext.getUserId();
-        if (userId == null) {
-            throw new BusinessException(201, "用户未登录");
-        }
 
         User user = this.getById(userId);
         if (user == null) {

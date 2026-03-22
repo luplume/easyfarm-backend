@@ -1,11 +1,8 @@
 package com.easyfarm.common;
 
-/**
- * 业务异常类
- */
 public class BusinessException extends RuntimeException {
 
-    private int code;
+    private final int code;
 
     public BusinessException(String message) {
         super(message);
@@ -15,6 +12,11 @@ public class BusinessException extends RuntimeException {
     public BusinessException(int code, String message) {
         super(message);
         this.code = code;
+    }
+
+    public BusinessException(ErrorCode errorCode) {
+        super(errorCode.getMessage());
+        this.code = errorCode.getCode();
     }
 
     public int getCode() {

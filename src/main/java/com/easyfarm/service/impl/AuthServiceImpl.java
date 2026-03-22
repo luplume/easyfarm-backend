@@ -1,254 +1,184 @@
 package com.easyfarm.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.easyfarm.common.ErrorCode;
+import com.easyfarm.entity.User;
 import com.easyfarm.entity.dto.LoginRequest;
 import com.easyfarm.entity.dto.LoginResponse;
 import com.easyfarm.entity.dto.RegisterRequest;
 import com.easyfarm.entity.vo.LoginUserVo;
+import com.easyfarm.security.SecurityConstants;
+import com.easyfarm.security.TokenService;
+import com.easyfarm.security.UserContext;
 import com.easyfarm.service.IAuthService;
-import com.easyfarm.utils.JwtUtils;
-import com.easyfarm.utils.UserContext;
-import com.easyfarm.common.BusinessException;
-import com.easyfarm.entity.User;
 import com.easyfarm.service.IUserService;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.easyfarm.utils.JwtUtils;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
+@Slf4j
 @Service
+@RequiredArgsConstructor
 public class AuthServiceImpl implements IAuthService {
 
-    @Autowired
-    private IUserService userService;
+    private final IUserService userService;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtUtils jwtUtils;
+    private final TokenService tokenService;
+    private final RedisTemplate<String, Object> redisTemplate;
 
-    @Autowired
-    private PasswordEncoder passwordEncoder;
-
-    @Autowired
-    private JwtUtils jwtUtils;
-
-    @Autowired
-    private RedisTemplate<String, Object> redisTemplate;
-
-    /**
-     * 登录失败次数限制
-     */
     @Value("${spring.security.login.max-attempts}")
     private int maxLoginAttempts;
 
-    /**
-     * 登录失败锁定时间（分钟）
-     */
     @Value("${spring.security.login.lock-time-minutes}")
     private int lockTimeMinutes;
 
-    /**
-     * Redis键前缀
-     */
-    private static final String LOGIN_ATTEMPTS_PREFIX = "login:attempts:";
-    private static final String USER_LOCKED_PREFIX = "user:locked:";
-    private static final String TOKEN_BLACKLIST_PREFIX = "token:blacklist:";
-
     @Override
-    public LoginResponse login(LoginRequest loginRequest) {
-        String username = loginRequest.getUsername();
+    public LoginResponse login(LoginRequest request) {
+        String username = request.getUsername();
 
-        if (isUserLocked(username)) {
-            throw new BusinessException(201, "登录失败次数过多，请" + lockTimeMinutes + "分钟后再试");
-        }
+        checkUserLocked(username);
 
-        LambdaQueryWrapper<User> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(User::getUsername, username);
-        User user = userService.getOne(queryWrapper);
-
+        User user = findUserByUsername(username);
         if (user == null) {
             recordLoginAttempt(username);
-            throw new BusinessException(201, "用户不存在");
+            throw ErrorCode.USER_NOT_FOUND.asException();
         }
 
         if (user.getStatus() == 0) {
-            throw new BusinessException(201, "账号已禁用");
+            throw ErrorCode.USER_DISABLED.asException();
         }
 
-        if (!passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())) {
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             recordLoginAttempt(username);
-            throw new BusinessException(201, "密码错误");
+            throw ErrorCode.PASSWORD_ERROR.asException();
         }
 
         resetLoginAttempts(username);
+        updateLastLoginTime(user);
 
-        user.setLastLoginTime(LocalDateTime.now());
-        userService.updateById(user);
-
-        Map<String, Object> claims = new HashMap<>();
-        claims.put("userId", user.getId());
-        claims.put("username", user.getUsername());
-        String accessToken = jwtUtils.generateToken(user.getUsername(), claims);
-        String refreshToken = jwtUtils.generateRefreshToken(user.getUsername(), claims);
-
-        LoginResponse loginResponse = new LoginResponse();
-        loginResponse.setAccessToken(accessToken);
-        loginResponse.setRefreshToken(refreshToken);
-        loginResponse.setTokenType("Bearer");
-        loginResponse.setUser(convertToLoginUserVo(user));
-
-        return loginResponse;
+        return buildLoginResponse(user);
     }
 
     @Override
-    public void register(RegisterRequest registerRequest) {
-        LambdaQueryWrapper<User> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(User::getUsername, registerRequest.getUsername());
-        if (userService.count(queryWrapper) > 0) {
-            throw new BusinessException(201, "用户名已存在");
+    public void register(RegisterRequest request) {
+        if (existsByUsername(request.getUsername())) {
+            throw ErrorCode.USERNAME_EXISTS.asException();
         }
 
         User user = new User();
-        user.setUsername(registerRequest.getUsername());
-        user.setPassword(passwordEncoder.encode(registerRequest.getPassword()));
-        user.setPhone(registerRequest.getPhone());
-        user.setEmail(registerRequest.getEmail());
+        user.setUsername(request.getUsername());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setPhone(request.getPhone());
+        user.setEmail(request.getEmail());
         user.setStatus(1);
         user.setCreatedTime(LocalDateTime.now());
         user.setUpdatedTime(LocalDateTime.now());
         user.setIsDeleted(0);
 
         if (!userService.save(user)) {
-            throw new BusinessException(201, "注册失败，请稍后重试");
+            throw ErrorCode.BUSINESS_ERROR.asException("注册失败，请稍后重试");
         }
     }
 
     @Override
     public LoginResponse refreshToken(String refreshToken) {
         if (!jwtUtils.validateToken(refreshToken)) {
-            throw new BusinessException(201, "刷新令牌无效");
+            throw ErrorCode.TOKEN_INVALID.asException();
         }
 
-        if (isTokenInBlacklist(refreshToken)) {
-            throw new BusinessException(201, "刷新令牌已被注销");
+        if (tokenService.isInBlacklist(refreshToken)) {
+            throw ErrorCode.TOKEN_BLACKLISTED.asException();
         }
 
         String tokenType = (String) jwtUtils.getClaimFromToken(refreshToken, "type");
-        if (!"refresh".equals(tokenType)) {
-            throw new BusinessException(201, "请使用刷新令牌");
+        if (!SecurityConstants.REFRESH_TOKEN_TYPE.equals(tokenType)) {
+            throw ErrorCode.REFRESH_TOKEN_REQUIRED.asException();
         }
 
         String username = jwtUtils.getSubjectFromToken(refreshToken);
-
-        LambdaQueryWrapper<User> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(User::getUsername, username);
-        User user = userService.getOne(queryWrapper);
-
+        User user = findUserByUsername(username);
         if (user == null) {
-            throw new BusinessException(201, "用户不存在");
+            throw ErrorCode.USER_NOT_FOUND.asException();
         }
 
-        try {
-            long expiration = jwtUtils.parseToken(refreshToken).getExpiration().getTime() - System.currentTimeMillis();
-            if (expiration > 0) {
-                redisTemplate.opsForValue().set(
-                        TOKEN_BLACKLIST_PREFIX + refreshToken,
-                        "",
-                        expiration,
-                        TimeUnit.MILLISECONDS
-                );
-            }
-        } catch (Exception ignored) {
-        }
-
-        Map<String, Object> claims = new HashMap<>();
-        claims.put("userId", user.getId());
-        claims.put("username", user.getUsername());
-        String accessToken = jwtUtils.generateToken(user.getUsername(), claims);
-        String newRefreshToken = jwtUtils.generateRefreshToken(user.getUsername(), claims);
-
-        LoginResponse loginResponse = new LoginResponse();
-        loginResponse.setAccessToken(accessToken);
-        loginResponse.setRefreshToken(newRefreshToken);
-        loginResponse.setTokenType("Bearer");
-        loginResponse.setUser(convertToLoginUserVo(user));
-
-        return loginResponse;
+        tokenService.addToBlacklist(refreshToken);
+        return buildLoginResponse(user);
     }
 
     @Override
-    public void logout() throws BusinessException {
-        Integer userId = UserContext.getUserId();
-        if (userId == null) {
-            throw new BusinessException(201, "用户未登录");
-        }
-        
+    public void logout() {
         String token = UserContext.getToken();
-        if (StringUtils.hasText(token)) {
-            long expiration = jwtUtils.parseToken(token).getExpiration().getTime() - System.currentTimeMillis();
-            if (expiration > 0) {
-                redisTemplate.opsForValue().set(
-                        TOKEN_BLACKLIST_PREFIX + token,
-                        "",
-                        expiration,
-                        TimeUnit.MILLISECONDS
-                );
-            }
+        if (token != null) {
+            tokenService.addToBlacklist(token);
         }
     }
 
-    /**
-     * 记录登录失败尝试
-     * @param username 用户名
-     */
-    private void recordLoginAttempt(String username) {
-        String attemptsKey = LOGIN_ATTEMPTS_PREFIX + username;
-        Integer attempts = (Integer) redisTemplate.opsForValue().get(attemptsKey);
-        if (attempts == null) {
-            attempts = 0;
+    private void checkUserLocked(String username) {
+        String key = SecurityConstants.USER_LOCKED_PREFIX + username;
+        if (Boolean.TRUE.equals(redisTemplate.hasKey(key))) {
+            throw ErrorCode.USER_LOCKED.asException();
         }
-        attempts++;
-        redisTemplate.opsForValue().set(attemptsKey, attempts, lockTimeMinutes, TimeUnit.MINUTES);
+    }
 
-        // 达到最大尝试次数，锁定用户
+    private User findUserByUsername(String username) {
+        LambdaQueryWrapper<User> query = new LambdaQueryWrapper<>();
+        query.eq(User::getUsername, username);
+        return userService.getOne(query);
+    }
+
+    private boolean existsByUsername(String username) {
+        LambdaQueryWrapper<User> query = new LambdaQueryWrapper<>();
+        query.eq(User::getUsername, username);
+        return userService.count(query) > 0;
+    }
+
+    private void recordLoginAttempt(String username) {
+        String key = SecurityConstants.LOGIN_ATTEMPTS_PREFIX + username;
+        Integer attempts = (Integer) redisTemplate.opsForValue().get(key);
+        attempts = (attempts == null) ? 1 : attempts + 1;
+
+        redisTemplate.opsForValue().set(key, attempts, lockTimeMinutes, TimeUnit.MINUTES);
+
         if (attempts >= maxLoginAttempts) {
-            String lockedKey = USER_LOCKED_PREFIX + username;
+            String lockedKey = SecurityConstants.USER_LOCKED_PREFIX + username;
             redisTemplate.opsForValue().set(lockedKey, "", lockTimeMinutes, TimeUnit.MINUTES);
         }
     }
 
-    /**
-     * 重置登录失败尝试次数
-     * @param username 用户名
-     */
     private void resetLoginAttempts(String username) {
-        String attemptsKey = LOGIN_ATTEMPTS_PREFIX + username;
-        String lockedKey = USER_LOCKED_PREFIX + username;
-        redisTemplate.delete(attemptsKey);
-        redisTemplate.delete(lockedKey);
+        redisTemplate.delete(SecurityConstants.LOGIN_ATTEMPTS_PREFIX + username);
+        redisTemplate.delete(SecurityConstants.USER_LOCKED_PREFIX + username);
     }
 
-    /**
-     * 检查用户是否被锁定
-     * @param username 用户名
-     * @return 是否被锁定
-     */
-    private boolean isUserLocked(String username) {
-        String lockedKey = USER_LOCKED_PREFIX + username;
-        return redisTemplate.hasKey(lockedKey);
+    private void updateLastLoginTime(User user) {
+        user.setLastLoginTime(LocalDateTime.now());
+        userService.updateById(user);
     }
 
-    /**
-     * 检查token是否在黑名单中
-     * @param token token字符串
-     * @return 是否在黑名单中
-     */
-    public boolean isTokenInBlacklist(String token) {
-        String blacklistKey = TOKEN_BLACKLIST_PREFIX + token;
-        return redisTemplate.hasKey(blacklistKey);
+    private LoginResponse buildLoginResponse(User user) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("userId", user.getId());
+        claims.put("username", user.getUsername());
+
+        String accessToken = jwtUtils.generateToken(user.getUsername(), claims);
+        String refreshToken = jwtUtils.generateRefreshToken(user.getUsername(), claims);
+
+        LoginResponse response = new LoginResponse();
+        response.setAccessToken(accessToken);
+        response.setRefreshToken(refreshToken);
+        response.setTokenType("Bearer");
+        response.setUser(convertToLoginUserVo(user));
+        return response;
     }
 
     private LoginUserVo convertToLoginUserVo(User user) {

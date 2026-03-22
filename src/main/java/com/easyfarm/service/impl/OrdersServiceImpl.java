@@ -20,7 +20,7 @@ import com.easyfarm.service.IFarmerService;
 import com.easyfarm.service.IOrdersService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easyfarm.service.IUserRoleService;
-import com.easyfarm.utils.UserContext;
+import com.easyfarm.security.UserContext;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
