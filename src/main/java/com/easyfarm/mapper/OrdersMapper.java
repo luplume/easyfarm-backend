@@ -5,6 +5,7 @@ import com.easyfarm.entity.Orders;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.easyfarm.entity.dto.OrdersQueryReq;
 import com.easyfarm.entity.vo.OrderDetailVO;
+import com.easyfarm.entity.vo.OrderStatsVO;
 import com.easyfarm.entity.vo.OrdersVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -13,9 +14,15 @@ import java.util.List;
 
 @Mapper
 public interface OrdersMapper extends BaseMapper<Orders> {
+
     IPage<OrdersVO> selectOrdersPage(
             IPage<OrdersVO> page,
             @Param("queryReq") OrdersQueryReq queryReq
+    );
+
+    OrderStatsVO selectOrderStats(
+            @Param("consumerId") Integer consumerId,
+            @Param("farmerId") Integer farmerId
     );
 
     List<OrderDetailVO> selectOrderDetailsByOrderId(@Param("orderId") Integer orderId);

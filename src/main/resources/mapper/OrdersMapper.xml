@@ -38,6 +38,14 @@
         <collection property="orderDetails" column="id" select="selectOrderDetailsByOrderId"/>
     </resultMap>
 
+    <resultMap id="OrderStatsVOResultMap" type="com.easyfarm.entity.vo.OrderStatsVO">
+        <result column="unpaid" property="unpaid"/>
+        <result column="unshipped" property="unshipped"/>
+        <result column="shipped" property="shipped"/>
+        <result column="review" property="review"/>
+        <result column="refund" property="refund"/>
+    </resultMap>
+
     <select id="selectOrdersPage" resultMap="OrdersVOResultMap">
         SELECT DISTINCT
             o.id,
@@ -132,6 +140,28 @@
         LEFT JOIN `user` u ON c.user_id = u.id
         LEFT JOIN address a ON o.address_id = a.id
         WHERE o.id = #{id}
+    </select>
+
+    <select id="selectOrderStats" resultMap="OrderStatsVOResultMap">
+        SELECT
+            SUM(CASE WHEN o.status = 0 THEN 1 ELSE 0 END) AS unpaid,
+            SUM(CASE WHEN o.status = 1 THEN 1 ELSE 0 END) AS unshipped,
+            SUM(CASE WHEN o.status = 2 THEN 1 ELSE 0 END) AS shipped,
+            SUM(CASE WHEN o.status = 3 THEN 1 ELSE 0 END) AS review,
+            SUM(CASE WHEN o.status = 5 THEN 1 ELSE 0 END) AS refund
+        FROM `order` o
+        <if test="farmerId != null">
+            LEFT JOIN order_detail od ON o.id = od.order_id
+            LEFT JOIN product p ON od.product_id = p.id
+        </if>
+        <where>
+            <if test="consumerId != null">
+                AND o.consumer_id = #{consumerId}
+        </if>
+            <if test="farmerId != null">
+                AND p.farmer_id = #{farmerId}
+            </if>
+        </where>
     </select>
 
 </mapper>

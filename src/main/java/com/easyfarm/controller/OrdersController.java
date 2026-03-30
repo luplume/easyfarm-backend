@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.easyfarm.entity.vo.OrderDetailVO;
+import com.easyfarm.entity.vo.OrderStatsVO;
 import com.easyfarm.entity.vo.OrdersVO;
 import jakarta.validation.Valid;
 
@@ -46,6 +47,13 @@ public class OrdersController {
             @Parameter(description = "订单ID") @PathVariable Integer id) {
         List<OrderDetailVO> details = ordersService.getOrderDetailsByOrderId(id);
         return Result.success(details);
+    }
+
+    @GetMapping("/stats")
+    @Operation(summary = "获取订单统计", description = "获取各状态订单数量统计接口")
+    public Result<OrderStatsVO> getOrderStats() {
+        OrderStatsVO stats = ordersService.getOrderStats();
+        return Result.success(stats);
     }
 
     @PostMapping

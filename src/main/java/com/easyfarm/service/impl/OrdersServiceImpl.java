@@ -13,6 +13,7 @@ import com.easyfarm.entity.dto.OrderCreateReq;
 import com.easyfarm.entity.dto.OrderUpdateReq;
 import com.easyfarm.entity.dto.OrdersQueryReq;
 import com.easyfarm.entity.vo.OrderDetailVO;
+import com.easyfarm.entity.vo.OrderStatsVO;
 import com.easyfarm.entity.vo.OrdersVO;
 import com.easyfarm.mapper.OrdersMapper;
 import com.easyfarm.service.IConsumerService;
@@ -143,6 +144,27 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
             ordersVO.setOrderDetails(baseMapper.selectOrderDetailsByOrderId(id));
         }
         return ordersVO;
+    }
+
+    @Override
+    public OrderStatsVO getOrderStats() {
+        Integer userId = UserContext.getUserId();
+        Integer consumerId = null;
+        Integer farmerId = null;
+        
+        if (userId != null) {
+            List<Integer> roleIds = getUserRoleIds(userId);
+            
+            if (!roleIds.contains(Constants.ROLE_SUPER_ID) && !roleIds.contains(Constants.ROLE_ADMIN_ID)) {
+                if (roleIds.contains(Constants.ROLE_FARMER_ID)) {
+                    farmerId = getFarmerIdByUserId(userId);
+                } else if (roleIds.contains(Constants.ROLE_CONSUMER_ID)) {
+                    consumerId = getConsumerIdByUserId(userId);
+                }
+            }
+        }
+        
+        return baseMapper.selectOrderStats(consumerId, farmerId);
     }
 
     @Override

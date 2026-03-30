@@ -8,6 +8,7 @@ import com.easyfarm.entity.dto.OrderCreateReq;
 import com.easyfarm.entity.dto.OrderUpdateReq;
 import com.easyfarm.entity.dto.OrdersQueryReq;
 import com.easyfarm.entity.vo.OrderDetailVO;
+import com.easyfarm.entity.vo.OrderStatsVO;
 import com.easyfarm.entity.vo.OrdersVO;
 
 import java.util.List;
@@ -34,6 +35,12 @@ public interface IOrdersService extends IService<Orders> {
      * @return 订单详情
      */
     OrdersVO getOrderDetailById(Integer id);
+
+    /**
+     * 获取订单统计
+     * @return 订单统计
+     */
+    OrderStatsVO getOrderStats();
 
     /**
      * 创建订单
