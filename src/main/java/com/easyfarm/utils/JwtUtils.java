@@ -2,13 +2,12 @@ package com.easyfarm.utils;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
-import java.security.Key;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -66,15 +65,15 @@ public class JwtUtils {
         Date now = new Date();
         Date expiration = new Date(now.getTime() + expirationTime);
         
-        Key key = getSigningKey();
+        SecretKey key = getSigningKey();
         
         return Jwts.builder()
-                .setClaims(claims)
-                .setSubject(subject)
-                .setIssuedAt(now)
-                .setExpiration(expiration)
-                .setIssuer(issuer)
-                .signWith(key, SignatureAlgorithm.HS256)
+                .claims(claims)
+                .subject(subject)
+                .issuedAt(now)
+                .expiration(expiration)
+                .issuer(issuer)
+                .signWith(key, Jwts.SIG.HS256)
                 .compact();
     }
 
@@ -88,7 +87,7 @@ public class JwtUtils {
         Date now = new Date();
         Date expiration = new Date(now.getTime() + refreshExpirationTime);
         
-        Key key = getSigningKey();
+        SecretKey key = getSigningKey();
 
         Map<String, Object> refreshClaims = new HashMap<>();
         if (claims != null) {
@@ -104,12 +103,12 @@ public class JwtUtils {
         refreshClaims.put("type", "refresh");
 
         return Jwts.builder()
-                .setClaims(refreshClaims)
-                .setSubject(subject)
-                .setIssuedAt(now)
-                .setExpiration(expiration)
-                .setIssuer(issuer)
-                .signWith(key, SignatureAlgorithm.HS256)
+                .claims(refreshClaims)
+                .subject(subject)
+                .issuedAt(now)
+                .expiration(expiration)
+                .issuer(issuer)
+                .signWith(key, Jwts.SIG.HS256)
                 .compact();
     }
 
@@ -128,13 +127,13 @@ public class JwtUtils {
      * @return Claims对象
      */
     public Claims parseToken(String token) {
-        Key key = getSigningKey();
+        SecretKey key = getSigningKey();
         
         return Jwts.parser()
-                .setSigningKey(key)
+                .verifyWith(key)
                 .build()
-                .parseClaimsJws(token)
-                .getBody();
+                .parseSignedClaims(token)
+                .getPayload();
     }
 
     /**
@@ -181,9 +180,9 @@ public class JwtUtils {
 
     /**
      * 获取签名密钥
-     * @return Key对象
+     * @return SecretKey对象
      */
-    private Key getSigningKey() {
+    private SecretKey getSigningKey() {
         byte[] keyBytes = secretKey.getBytes(StandardCharsets.UTF_8);
         return Keys.hmacShaKeyFor(keyBytes);
     }
