@@ -13,4 +13,6 @@ import org.apache.ibatis.annotations.Param;
 public interface FarmerMapper extends BaseMapper<Farmer> {
 
     IPage<FarmerVo> selectFarmerPage(Page<FarmerVo> page, @Param("req") FarmerQueryReq req);
+
+    Integer countByStatus(@Param("status") Integer status);
 }

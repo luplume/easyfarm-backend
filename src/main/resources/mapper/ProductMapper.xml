@@ -79,4 +79,12 @@
         AND is_deleted = 0
     </select>
 
+    <select id="countOnSaleByFarmerId" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM product
+        WHERE farmer_id = #{farmerId}
+          AND status = 1
+          AND is_deleted = 0
+    </select>
+
 </mapper>

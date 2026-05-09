@@ -10,6 +10,7 @@ import com.easyfarm.entity.vo.OrdersVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Mapper
@@ -27,4 +28,22 @@ public interface OrdersMapper extends BaseMapper<Orders> {
     List<OrderDetailVO> selectOrderDetailsByOrderId(@Param("orderId") Integer orderId);
 
     OrdersVO selectOrderDetailById(@Param("id") Integer id);
+
+    Long sumTotalAmount();
+
+    Integer countByTimeRange(@Param("startTime") LocalDateTime startTime, @Param("endTime") LocalDateTime endTime);
+
+    Long sumTotalAmountByFarmerIdAndTimeRange(
+            @Param("farmerId") Integer farmerId,
+            @Param("startTime") LocalDateTime startTime,
+            @Param("endTime") LocalDateTime endTime
+    );
+
+    Integer countByFarmerIdAndTimeRange(
+            @Param("farmerId") Integer farmerId,
+            @Param("startTime") LocalDateTime startTime,
+            @Param("endTime") LocalDateTime endTime
+    );
+
+    Integer countPendingOrdersByFarmerId(@Param("farmerId") Integer farmerId);
 }

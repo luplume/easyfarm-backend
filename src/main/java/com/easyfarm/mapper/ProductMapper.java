@@ -25,4 +25,6 @@ public interface ProductMapper extends BaseMapper<Product> {
     );
 
     String selectMaxProductCodeByPrefix(@Param("prefix") String prefix);
+
+    Integer countOnSaleByFarmerId(@Param("farmerId") Integer farmerId);
 }

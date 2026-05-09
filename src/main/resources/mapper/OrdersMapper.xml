@@ -166,4 +166,47 @@
         WHERE p.farmer_id = #{farmerId}
     </select>
 
+    <select id="sumTotalAmount" resultType="java.lang.Long">
+        SELECT IFNULL(SUM(total_amount), 0)
+        FROM `order`
+        WHERE status IN (2, 3)
+    </select>
+
+    <select id="countByTimeRange" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM `order`
+        WHERE created_time &gt;= #{startTime}
+          AND created_time  &lt;= #{endTime}
+    </select>
+
+    <select id="sumTotalAmountByFarmerIdAndTimeRange" resultType="java.lang.Long">
+        SELECT IFNULL(SUM(o.total_amount), 0)
+        FROM `order` o
+        LEFT JOIN order_detail od ON o.id = od.order_id
+        LEFT JOIN product p ON od.product_id = p.id
+        WHERE p.farmer_id = #{farmerId}
+          AND o.created_time &gt;= #{startTime}
+          AND o.created_time  &lt;= #{endTime}
+          AND o.status IN (2, 3)
+    </select>
+
+    <select id="countByFarmerIdAndTimeRange" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT o.id)
+        FROM `order` o
+        LEFT JOIN order_detail od ON o.id = od.order_id
+        LEFT JOIN product p ON od.product_id = p.id
+        WHERE p.farmer_id = #{farmerId}
+          AND o.created_time &gt;= #{startTime}
+          AND o.created_time  &lt;= #{endTime}
+    </select>
+
+    <select id="countPendingOrdersByFarmerId" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT o.id)
+        FROM `order` o
+        LEFT JOIN order_detail od ON o.id = od.order_id
+        LEFT JOIN product p ON od.product_id = p.id
+        WHERE p.farmer_id = #{farmerId}
+          AND o.status = 1
+    </select>
+
 </mapper>
