@@ -5,6 +5,8 @@ import com.easyfarm.entity.Farmer;
 import com.easyfarm.entity.vo.AdminStatsVO;
 import com.easyfarm.entity.vo.CategorySalesVO;
 import com.easyfarm.entity.vo.FarmerStatsVO;
+import com.easyfarm.entity.vo.ProductSalesRankVO;
+import com.easyfarm.entity.vo.SalesTrendVO;
 import com.easyfarm.mapper.FarmerMapper;
 import com.easyfarm.mapper.OrdersMapper;
 import com.easyfarm.mapper.ProductMapper;
@@ -113,6 +115,61 @@ public class DashboardServiceImpl implements IDashboardService {
         LocalDateTime endOfMonth = currentMonth.atEndOfMonth().atTime(LocalTime.MAX);
 
         List<CategorySalesVO> result = ordersMapper.sumTotalAmountByCategoryAndTimeRange(startOfMonth, endOfMonth);
+        if (result == null) {
+            return Collections.emptyList();
+        }
+        return result;
+    }
+
+    @Override
+    public List<SalesTrendVO> getAdminSalesTrend() {
+        List<SalesTrendVO> result = ordersMapper.getAdminSalesTrend();
+        if (result == null) {
+            return Collections.emptyList();
+        }
+        return result;
+    }
+
+    @Override
+    public List<SalesTrendVO> getFarmerSalesTrend() {
+        Integer userId = UserContext.getUserId();
+        if (userId == null) {
+            throw new RuntimeException("未登录");
+        }
+
+        Farmer farmer = farmerMapper.selectOne(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Farmer>()
+                        .eq(Farmer::getUserId, userId)
+        );
+
+        if (farmer == null) {
+            throw new RuntimeException("农户信息不存在");
+        }
+
+        List<SalesTrendVO> result = ordersMapper.getFarmerSalesTrend(farmer.getId());
+        if (result == null) {
+            return Collections.emptyList();
+        }
+        return result;
+    }
+
+    @Override
+    public List<ProductSalesRankVO> getProductSalesRank() {
+        Integer userId = UserContext.getUserId();
+        if (userId == null) {
+            throw new RuntimeException("未登录");
+        }
+
+        Farmer farmer = farmerMapper.selectOne(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Farmer>()
+                        .eq(Farmer::getUserId, userId)
+        );
+
+        if (farmer == null) {
+            throw new RuntimeException("农户信息不存在");
+        }
+
+        List<ProductSalesRankVO> result = ordersMapper.getProductSalesRank(farmer.getId());
         if (result == null) {
             return Collections.emptyList();
         }

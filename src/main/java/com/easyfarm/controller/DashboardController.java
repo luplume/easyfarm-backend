@@ -4,15 +4,17 @@ import com.easyfarm.common.Result;
 import com.easyfarm.entity.vo.AdminStatsVO;
 import com.easyfarm.entity.vo.CategorySalesVO;
 import com.easyfarm.entity.vo.FarmerStatsVO;
+import com.easyfarm.entity.vo.ProductSalesRankVO;
+import com.easyfarm.entity.vo.SalesTrendVO;
 import com.easyfarm.service.IDashboardService;
-
-import java.util.List;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/dashboard")
@@ -41,5 +43,26 @@ public class DashboardController {
     public Result<List<CategorySalesVO>> getCategorySales() {
         List<CategorySalesVO> sales = dashboardService.getCategorySales();
         return Result.success(sales);
+    }
+
+    @GetMapping("/admin/sales-trend")
+    @Operation(summary = "获取平台销售趋势", description = "获取平台近6个月的销售趋势")
+    public Result<List<SalesTrendVO>> getAdminSalesTrend() {
+        List<SalesTrendVO> trend = dashboardService.getAdminSalesTrend();
+        return Result.success(trend);
+    }
+
+    @GetMapping("/farmer/sales-trend")
+    @Operation(summary = "获取农户销售趋势", description = "获取当前农户店铺近6个月的销售趋势")
+    public Result<List<SalesTrendVO>> getFarmerSalesTrend() {
+        List<SalesTrendVO> trend = dashboardService.getFarmerSalesTrend();
+        return Result.success(trend);
+    }
+
+    @GetMapping("/farmer/product-rank")
+    @Operation(summary = "获取商品销量排行", description = "获取当前农户店铺本月商品销量TOP5")
+    public Result<List<ProductSalesRankVO>> getProductSalesRank() {
+        List<ProductSalesRankVO> rank = dashboardService.getProductSalesRank();
+        return Result.success(rank);
     }
 }

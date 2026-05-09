@@ -246,4 +246,66 @@
         ORDER BY salesAmount DESC
     </select>
 
+    <select id="getAdminSalesTrend" resultType="com.easyfarm.entity.vo.SalesTrendVO">
+        SELECT
+            m.month,
+            IFNULL(ROUND(SUM(o.total_amount), 2), 0) AS amount
+        FROM (
+            SELECT DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 5 MONTH), '%Y-%m') AS month UNION ALL
+            SELECT DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 4 MONTH), '%Y-%m') AS month UNION ALL
+            SELECT DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 3 MONTH), '%Y-%m') AS month UNION ALL
+            SELECT DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 2 MONTH), '%Y-%m') AS month UNION ALL
+            SELECT DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 MONTH), '%Y-%m') AS month UNION ALL
+            SELECT DATE_FORMAT(CURDATE(), '%Y-%m') AS month
+        ) m
+        LEFT JOIN `order` o ON m.month = DATE_FORMAT(o.created_time, '%Y-%m')
+        AND o.status IN (2, 3)
+        GROUP BY m.month
+        ORDER BY m.month ASC
+    </select>
+
+    <select id="getFarmerSalesTrend" resultType="com.easyfarm.entity.vo.SalesTrendVO">
+        SELECT
+            m.month,
+            IFNULL(ROUND(SUM(o.total_amount), 2), 0) AS amount
+        FROM (
+            SELECT DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 5 MONTH), '%Y-%m') AS month UNION ALL
+            SELECT DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 4 MONTH), '%Y-%m') AS month UNION ALL
+            SELECT DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 3 MONTH), '%Y-%m') AS month UNION ALL
+            SELECT DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 2 MONTH), '%Y-%m') AS month UNION ALL
+            SELECT DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 MONTH), '%Y-%m') AS month UNION ALL
+            SELECT DATE_FORMAT(CURDATE(), '%Y-%m') AS month
+        ) m
+        LEFT JOIN `order` o ON m.month = DATE_FORMAT(o.created_time, '%Y-%m')
+        LEFT JOIN order_detail od ON o.id = od.order_id
+        LEFT JOIN product p ON od.product_id = p.id
+        WHERE p.farmer_id = #{farmerId} OR p.farmer_id IS NULL
+        GROUP BY m.month
+        ORDER BY m.month ASC
+    </select>
+
+    <select id="getProductSalesRank" resultType="com.easyfarm.entity.vo.ProductSalesRankVO">
+        SELECT
+            (@row_num := @row_num + 1) AS `rank`,
+            t.product_name AS productName,
+            t.sales_count AS salesCount,
+            t.revenue AS revenue
+        FROM (
+            SELECT
+                p.product_name,
+                COUNT(DISTINCT o.id) AS sales_count,
+                IFNULL(ROUND(SUM(o.total_amount), 2), 0) AS revenue
+            FROM product p
+            INNER JOIN order_detail od ON p.id = od.product_id
+            INNER JOIN `order` o ON od.order_id = o.id
+            WHERE p.farmer_id = #{farmerId}
+              AND o.status IN (2, 3)
+              AND o.created_time &gt;= DATE_SUB(CURDATE(), INTERVAL 1 MONTH)
+            GROUP BY p.id, p.product_name
+            ORDER BY revenue DESC
+            LIMIT 5
+        ) t,
+        (SELECT @row_num := 0) r
+    </select>
+
 </mapper>

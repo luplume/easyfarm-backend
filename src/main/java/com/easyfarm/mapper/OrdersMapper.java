@@ -55,4 +55,10 @@ public interface OrdersMapper extends BaseMapper<Orders> {
             @Param("startTime") LocalDateTime startTime,
             @Param("endTime") LocalDateTime endTime
     );
+
+    List<com.easyfarm.entity.vo.SalesTrendVO> getAdminSalesTrend();
+
+    List<com.easyfarm.entity.vo.SalesTrendVO> getFarmerSalesTrend(@Param("farmerId") Integer farmerId);
+
+    List<com.easyfarm.entity.vo.ProductSalesRankVO> getProductSalesRank(@Param("farmerId") Integer farmerId);
 }
