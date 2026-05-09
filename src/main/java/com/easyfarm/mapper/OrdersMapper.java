@@ -29,11 +29,11 @@ public interface OrdersMapper extends BaseMapper<Orders> {
 
     OrdersVO selectOrderDetailById(@Param("id") Integer id);
 
-    Long sumTotalAmount();
+    java.math.BigDecimal sumTotalAmount();
 
     Integer countByTimeRange(@Param("startTime") LocalDateTime startTime, @Param("endTime") LocalDateTime endTime);
 
-    Long sumTotalAmountByFarmerIdAndTimeRange(
+    java.math.BigDecimal sumTotalAmountByFarmerIdAndTimeRange(
             @Param("farmerId") Integer farmerId,
             @Param("startTime") LocalDateTime startTime,
             @Param("endTime") LocalDateTime endTime
@@ -46,4 +46,13 @@ public interface OrdersMapper extends BaseMapper<Orders> {
     );
 
     Integer countPendingOrdersByFarmerId(@Param("farmerId") Integer farmerId);
+
+    List<com.easyfarm.entity.vo.CategorySalesVO> sumTotalAmountByCategory();
+
+    java.math.BigDecimal sumTotalAmountByTimeRange(@Param("startTime") LocalDateTime startTime, @Param("endTime") LocalDateTime endTime);
+
+    List<com.easyfarm.entity.vo.CategorySalesVO> sumTotalAmountByCategoryAndTimeRange(
+            @Param("startTime") LocalDateTime startTime,
+            @Param("endTime") LocalDateTime endTime
+    );
 }

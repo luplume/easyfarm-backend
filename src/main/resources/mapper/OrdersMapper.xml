@@ -166,8 +166,8 @@
         WHERE p.farmer_id = #{farmerId}
     </select>
 
-    <select id="sumTotalAmount" resultType="java.lang.Long">
-        SELECT IFNULL(SUM(total_amount), 0)
+    <select id="sumTotalAmount" resultType="java.math.BigDecimal">
+        SELECT IFNULL(ROUND(SUM(total_amount), 2), 0)
         FROM `order`
         WHERE status IN (2, 3)
     </select>
@@ -179,8 +179,8 @@
           AND created_time  &lt;= #{endTime}
     </select>
 
-    <select id="sumTotalAmountByFarmerIdAndTimeRange" resultType="java.lang.Long">
-        SELECT IFNULL(SUM(o.total_amount), 0)
+    <select id="sumTotalAmountByFarmerIdAndTimeRange" resultType="java.math.BigDecimal">
+        SELECT IFNULL(ROUND(SUM(o.total_amount), 2), 0)
         FROM `order` o
         LEFT JOIN order_detail od ON o.id = od.order_id
         LEFT JOIN product p ON od.product_id = p.id
@@ -207,6 +207,43 @@
         LEFT JOIN product p ON od.product_id = p.id
         WHERE p.farmer_id = #{farmerId}
           AND o.status = 1
+    </select>
+
+    <select id="sumTotalAmountByCategory" resultType="com.easyfarm.entity.vo.CategorySalesVO">
+        SELECT
+            c.category_name AS categoryName,
+            IFNULL(ROUND(SUM(o.total_amount), 2), 0) AS salesAmount
+        FROM product_category c
+        LEFT JOIN product p ON c.id = p.category_id
+        LEFT JOIN order_detail od ON p.id = od.product_id
+        LEFT JOIN `order` o ON od.order_id = o.id
+        WHERE c.parent_id = 0
+          AND o.status IN (2, 3)
+        GROUP BY c.id, c.category_name
+        ORDER BY salesAmount DESC
+    </select>
+
+    <select id="sumTotalAmountByTimeRange" resultType="java.math.BigDecimal">
+        SELECT IFNULL(ROUND(SUM(total_amount), 2), 0)
+        FROM `order`
+        WHERE status IN (2, 3)
+          AND created_time &gt;= #{startTime}
+          AND created_time &lt;= #{endTime}
+    </select>
+
+    <select id="sumTotalAmountByCategoryAndTimeRange" resultType="com.easyfarm.entity.vo.CategorySalesVO">
+        SELECT
+            c.category_name AS categoryName,
+            IFNULL(ROUND(SUM(o.total_amount), 2), 0) AS salesAmount
+        FROM product_category c
+        LEFT JOIN product p ON c.id = p.category_id
+        LEFT JOIN order_detail od ON p.id = od.product_id
+        LEFT JOIN `order` o ON od.order_id = o.id
+        WHERE c.parent_id = 0
+          AND (o.status IN (2, 3) OR o.status IS NULL)
+          AND (o.created_time &gt;= #{startTime} AND o.created_time &lt;= #{endTime} OR o.created_time IS NULL)
+        GROUP BY c.id, c.category_name
+        ORDER BY salesAmount DESC
     </select>
 
 </mapper>

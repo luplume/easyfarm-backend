@@ -2,8 +2,11 @@ package com.easyfarm.controller;
 
 import com.easyfarm.common.Result;
 import com.easyfarm.entity.vo.AdminStatsVO;
+import com.easyfarm.entity.vo.CategorySalesVO;
 import com.easyfarm.entity.vo.FarmerStatsVO;
 import com.easyfarm.service.IDashboardService;
+
+import java.util.List;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,5 +34,12 @@ public class DashboardController {
     public Result<FarmerStatsVO> getFarmerStats() {
         FarmerStatsVO stats = dashboardService.getFarmerStats();
         return Result.success(stats);
+    }
+
+    @GetMapping("/admin/category-sales")
+    @Operation(summary = "获取分类销售统计", description = "获取各农产品分类的销售金额统计")
+    public Result<List<CategorySalesVO>> getCategorySales() {
+        List<CategorySalesVO> sales = dashboardService.getCategorySales();
+        return Result.success(sales);
     }
 }

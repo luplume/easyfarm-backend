@@ -1,10 +1,14 @@
 package com.easyfarm.entity.vo;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+import java.math.BigDecimal;
+
 public class FarmerStatsVO {
     
-    private Long todaySales;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "#0.00")
+    private BigDecimal monthSales;
     
-    private Integer todayOrders;
+    private Integer monthOrders;
     
     private Integer pendingOrders;
     
@@ -13,27 +17,27 @@ public class FarmerStatsVO {
     public FarmerStatsVO() {
     }
 
-    public FarmerStatsVO(Long todaySales, Integer todayOrders, Integer pendingOrders, Integer onSaleProducts) {
-        this.todaySales = todaySales;
-        this.todayOrders = todayOrders;
+    public FarmerStatsVO(BigDecimal monthSales, Integer monthOrders, Integer pendingOrders, Integer onSaleProducts) {
+        this.monthSales = monthSales;
+        this.monthOrders = monthOrders;
         this.pendingOrders = pendingOrders;
         this.onSaleProducts = onSaleProducts;
     }
 
-    public Long getTodaySales() {
-        return todaySales;
+    public BigDecimal getMonthSales() {
+        return monthSales;
     }
 
-    public void setTodaySales(Long todaySales) {
-        this.todaySales = todaySales;
+    public void setMonthSales(BigDecimal monthSales) {
+        this.monthSales = monthSales;
     }
 
-    public Integer getTodayOrders() {
-        return todayOrders;
+    public Integer getMonthOrders() {
+        return monthOrders;
     }
 
-    public void setTodayOrders(Integer todayOrders) {
-        this.todayOrders = todayOrders;
+    public void setMonthOrders(Integer monthOrders) {
+        this.monthOrders = monthOrders;
     }
 
     public Integer getPendingOrders() {
