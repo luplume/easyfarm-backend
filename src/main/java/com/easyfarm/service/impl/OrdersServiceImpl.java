@@ -158,13 +158,48 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
             if (!roleIds.contains(Constants.ROLE_SUPER_ID) && !roleIds.contains(Constants.ROLE_ADMIN_ID)) {
                 if (roleIds.contains(Constants.ROLE_FARMER_ID)) {
                     farmerId = getFarmerIdByUserId(userId);
-                } else if (roleIds.contains(Constants.ROLE_CONSUMER_ID)) {
+                }
+                if (roleIds.contains(Constants.ROLE_CONSUMER_ID)) {
                     consumerId = getConsumerIdByUserId(userId);
                 }
             }
         }
         
-        return baseMapper.selectOrderStats(consumerId, farmerId);
+        OrderStatsVO result = new OrderStatsVO();
+        
+        if (consumerId != null) {
+            OrderStatsVO consumerStats = baseMapper.selectConsumerOrderStats(consumerId);
+            if (consumerStats != null) {
+                result.setConsumerUnpaid(consumerStats.getConsumerUnpaid());
+                result.setConsumerUnshipped(consumerStats.getConsumerUnshipped());
+                result.setConsumerShipped(consumerStats.getConsumerShipped());
+                result.setConsumerReview(consumerStats.getConsumerReview());
+                result.setConsumerRefund(consumerStats.getConsumerRefund());
+            }
+        }
+        
+        if (farmerId != null) {
+            OrderStatsVO farmerStats = baseMapper.selectFarmerOrderStats(farmerId);
+            if (farmerStats != null) {
+                result.setFarmerUnpaid(farmerStats.getFarmerUnpaid());
+                result.setFarmerUnshipped(farmerStats.getFarmerUnshipped());
+                result.setFarmerShipped(farmerStats.getFarmerShipped());
+                result.setFarmerReview(farmerStats.getFarmerReview());
+                result.setFarmerRefund(farmerStats.getFarmerRefund());
+            }
+        }
+        
+        result.setUnpaid(sum(result.getConsumerUnpaid(), result.getFarmerUnpaid()));
+        result.setUnshipped(sum(result.getConsumerUnshipped(), result.getFarmerUnshipped()));
+        result.setShipped(sum(result.getConsumerShipped(), result.getFarmerShipped()));
+        result.setReview(sum(result.getConsumerReview(), result.getFarmerReview()));
+        result.setRefund(sum(result.getConsumerRefund(), result.getFarmerRefund()));
+        
+        return result;
+    }
+    
+    private Integer sum(Integer a, Integer b) {
+        return (a != null ? a : 0) + (b != null ? b : 0);
     }
 
     @Override

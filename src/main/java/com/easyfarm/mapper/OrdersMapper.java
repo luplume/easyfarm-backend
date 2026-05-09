@@ -20,10 +20,9 @@ public interface OrdersMapper extends BaseMapper<Orders> {
             @Param("queryReq") OrdersQueryReq queryReq
     );
 
-    OrderStatsVO selectOrderStats(
-            @Param("consumerId") Integer consumerId,
-            @Param("farmerId") Integer farmerId
-    );
+    OrderStatsVO selectConsumerOrderStats(@Param("consumerId") Integer consumerId);
+
+    OrderStatsVO selectFarmerOrderStats(@Param("farmerId") Integer farmerId);
 
     List<OrderDetailVO> selectOrderDetailsByOrderId(@Param("orderId") Integer orderId);
 
