@@ -69,7 +69,14 @@
                 AND p.status = #{queryReq.status}
             </if>
         </where>
-        ORDER BY p.created_time DESC
+        <choose>
+            <when test="queryReq.sortField != null and queryReq.sortField != ''">
+                ORDER BY ${queryReq.sortField} ${queryReq.sortOrder}
+            </when>
+            <otherwise>
+                ORDER BY p.created_time DESC
+            </otherwise>
+        </choose>
     </select>
 
     <select id="selectMaxProductCodeByPrefix" resultType="java.lang.String">

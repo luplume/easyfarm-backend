@@ -202,6 +202,11 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
             return null;
         }
         
+        // 消费者可查看所有商品
+        if (roleIds.contains(Constants.ROLE_CONSUMER_ID)) {
+            return null;
+        }
+        
         // 农户只能查看自己的商品
         if (roleIds.contains(Constants.ROLE_FARMER_ID)) {
             Integer farmerId = getFarmerIdByUserId(userId);

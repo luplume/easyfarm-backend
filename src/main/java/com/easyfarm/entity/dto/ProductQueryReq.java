@@ -37,4 +37,10 @@ public class ProductQueryReq extends PageDto {
     @Schema(description = "状态（0-下架，1-上架）")
     private Integer status;
 
+    @Schema(description = "排序字段")
+    private String sortField;
+
+    @Schema(description = "排序方向（asc-升序，desc-降序）")
+    private String sortOrder;
+
 }
