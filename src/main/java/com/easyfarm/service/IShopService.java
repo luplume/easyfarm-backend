@@ -6,8 +6,12 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.easyfarm.entity.dto.ShopCreateReq;
 import com.easyfarm.entity.dto.ShopQueryReq;
 import com.easyfarm.entity.dto.ShopUpdateReq;
+import com.easyfarm.entity.vo.HotProductVO;
+import com.easyfarm.entity.vo.OrdersVO;
 import com.easyfarm.entity.vo.ShopStatsVO;
 import com.easyfarm.entity.vo.ShopVO;
+
+import java.util.List;
 
 public interface IShopService extends IService<Shop> {
 
@@ -43,6 +47,20 @@ public interface IShopService extends IService<Shop> {
      * @return 店铺数据概览
      */
     ShopStatsVO getMyShopStats();
+
+    /**
+     * 获取当前登录用户的热销商品
+     * @param limit 限制数量
+     * @return 热销商品列表
+     */
+    List<HotProductVO> getMyHotProducts(Integer limit);
+
+    /**
+     * 获取当前登录用户的最近订单
+     * @param limit 限制数量
+     * @return 最近订单列表
+     */
+    List<OrdersVO> getMyRecentOrders(Integer limit);
 
     /**
      * 创建店铺

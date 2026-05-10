@@ -9,8 +9,10 @@ import com.easyfarm.entity.Shop;
 import com.easyfarm.entity.dto.ShopCreateReq;
 import com.easyfarm.entity.dto.ShopQueryReq;
 import com.easyfarm.entity.dto.ShopUpdateReq;
+import com.easyfarm.entity.vo.HotProductVO;
 import com.easyfarm.entity.vo.ShopStatsVO;
 import com.easyfarm.entity.vo.ShopVO;
+import com.easyfarm.entity.vo.OrdersVO;
 import com.easyfarm.mapper.ShopMapper;
 import com.easyfarm.service.IFarmerService;
 import com.easyfarm.service.IFileStorageService;
@@ -24,6 +26,7 @@ import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop> implements IShopService {
@@ -86,6 +89,34 @@ public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop> implements IS
             stats.setMonthlyOrders(0);
         }
         return stats;
+    }
+
+    @Override
+    public List<HotProductVO> getMyHotProducts(Integer limit) {
+        Integer userId = UserContext.getUserId();
+
+        LambdaQueryWrapper<Farmer> farmerQuery = new LambdaQueryWrapper<>();
+        farmerQuery.eq(Farmer::getUserId, userId);
+        Farmer farmer = farmerService.getOne(farmerQuery);
+        if (farmer == null) {
+            throw new BusinessException(201, "您还不是农户，请先申请农户认证");
+        }
+
+        return baseMapper.selectHotProductsByFarmerId(farmer.getId(), limit);
+    }
+
+    @Override
+    public List<OrdersVO> getMyRecentOrders(Integer limit) {
+        Integer userId = UserContext.getUserId();
+
+        LambdaQueryWrapper<Farmer> farmerQuery = new LambdaQueryWrapper<>();
+        farmerQuery.eq(Farmer::getUserId, userId);
+        Farmer farmer = farmerService.getOne(farmerQuery);
+        if (farmer == null) {
+            throw new BusinessException(201, "您还不是农户，请先申请农户认证");
+        }
+
+        return baseMapper.selectRecentOrdersByFarmerId(farmer.getId(), limit);
     }
 
     @Override

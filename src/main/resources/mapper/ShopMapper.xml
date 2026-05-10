@@ -113,4 +113,44 @@
         WHERE p.farmer_id = #{farmerId}
     </select>
 
+    <select id="selectHotProductsByFarmerId" resultType="com.easyfarm.entity.vo.HotProductVO">
+        SELECT
+            p.id,
+            p.product_name AS productName,
+            p.cover_image AS coverImage,
+            p.price,
+            p.stock,
+            p.status,
+            IFNULL(SUM(od.quantity), 0) AS salesCount
+        FROM product p
+        LEFT JOIN order_detail od ON p.id = od.product_id
+        LEFT JOIN `order` o ON od.order_id = o.id AND o.status IN (0, 1, 2, 3)
+        WHERE p.farmer_id = #{farmerId} AND p.is_deleted = 0
+        GROUP BY p.id, p.product_name, p.cover_image, p.price, p.stock, p.status
+        ORDER BY salesCount DESC, p.created_time DESC
+        <if test="limit != null">
+            LIMIT #{limit}
+        </if>
+    </select>
+
+    <select id="selectRecentOrdersByFarmerId" resultType="com.easyfarm.entity.vo.OrdersVO">
+        SELECT DISTINCT
+            o.id,
+            o.order_no AS orderNo,
+            o.consumer_id AS consumerId,
+            c.nickname AS consumerNickname,
+            o.total_amount AS totalAmount,
+            o.status,
+            o.created_time AS createdTime
+        FROM `order` o
+        LEFT JOIN consumer c ON o.consumer_id = c.id
+        LEFT JOIN order_detail od ON o.id = od.order_id
+        LEFT JOIN product p ON od.product_id = p.id
+        WHERE p.farmer_id = #{farmerId}
+        ORDER BY o.created_time DESC
+        <if test="limit != null">
+            LIMIT #{limit}
+        </if>
+    </select>
+
 </mapper>

@@ -3,6 +3,8 @@ package com.easyfarm.controller;
 import com.easyfarm.entity.dto.ShopCreateReq;
 import com.easyfarm.entity.dto.ShopQueryReq;
 import com.easyfarm.entity.dto.ShopUpdateReq;
+import com.easyfarm.entity.vo.HotProductVO;
+import com.easyfarm.entity.vo.OrdersVO;
 import com.easyfarm.entity.vo.ShopStatsVO;
 import com.easyfarm.entity.vo.ShopVO;
 import com.easyfarm.service.IShopService;
@@ -14,6 +16,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import jakarta.validation.Valid;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/shops")
@@ -50,6 +54,22 @@ public class ShopController {
     public Result<ShopStatsVO> getCurrentShopStats() {
         ShopStatsVO stats = shopService.getMyShopStats();
         return Result.success(stats);
+    }
+
+    @GetMapping("/current/hot-products")
+    @Operation(summary = "获取当前用户的热销商品", description = "获取当前登录用户的热销商品列表")
+    public Result<List<HotProductVO>> getCurrentShopHotProducts(
+            @Parameter(description = "限制数量") @RequestParam(required = false) Integer limit) {
+        List<HotProductVO> hotProducts = shopService.getMyHotProducts(limit);
+        return Result.success(hotProducts);
+    }
+
+    @GetMapping("/current/recent-orders")
+    @Operation(summary = "获取当前用户的最近订单", description = "获取当前登录用户的最近订单列表")
+    public Result<List<OrdersVO>> getCurrentShopRecentOrders(
+            @Parameter(description = "限制数量") @RequestParam(required = false) Integer limit) {
+        List<OrdersVO> recentOrders = shopService.getMyRecentOrders(limit);
+        return Result.success(recentOrders);
     }
 
     @PostMapping

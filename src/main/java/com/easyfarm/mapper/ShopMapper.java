@@ -4,10 +4,14 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.easyfarm.entity.Shop;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.easyfarm.entity.dto.ShopQueryReq;
+import com.easyfarm.entity.vo.HotProductVO;
+import com.easyfarm.entity.vo.OrdersVO;
 import com.easyfarm.entity.vo.ShopStatsVO;
 import com.easyfarm.entity.vo.ShopVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
 
 /**
  * <p>
@@ -27,4 +31,8 @@ public interface ShopMapper extends BaseMapper<Shop> {
     ShopVO selectShopVOByFarmerId(@Param("farmerId") Integer farmerId);
 
     ShopStatsVO selectShopStatsByFarmerId(@Param("farmerId") Integer farmerId);
+
+    List<HotProductVO> selectHotProductsByFarmerId(@Param("farmerId") Integer farmerId, @Param("limit") Integer limit);
+
+    List<OrdersVO> selectRecentOrdersByFarmerId(@Param("farmerId") Integer farmerId, @Param("limit") Integer limit);
 }
