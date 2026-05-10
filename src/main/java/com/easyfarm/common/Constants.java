@@ -42,4 +42,17 @@ public class Constants {
     public static final Integer ORDER_STATUS_CANCELLED = 4; // 已取消
     public static final Integer ORDER_STATUS_REFUNDED = 5; // 已退款
 
+    /** 溯源码前缀 */
+    public static final String TRACE_CODE_PREFIX = "TR";
+
+    /** 溯源状态常量 */
+    public static final Integer TRACE_STATUS_DRAFT = 0; // 草稿
+    public static final Integer TRACE_STATUS_PUBLISHED = 1; // 已发布
+    public static final Integer TRACE_STATUS_OFFLINE = 2; // 已下架
+
+    /** 溯源审核状态常量 */
+    public static final Integer TRACE_AUDIT_STATUS_PENDING = 0; // 待审核
+    public static final Integer TRACE_AUDIT_STATUS_APPROVED = 1; // 已通过
+    public static final Integer TRACE_AUDIT_STATUS_REJECTED = 2; // 未通过
+
 }

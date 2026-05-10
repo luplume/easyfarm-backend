@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.easyfarm.mapper.TraceabilityMapper">
+
+    <resultMap id="TraceabilityVOResultMap" type="com.easyfarm.entity.vo.TraceabilityVO">
+        <id column="id" property="id"/>
+        <result column="trace_code" property="traceCode"/>
+        <result column="product_id" property="productId"/>
+        <result column="product_code" property="productCode"/>
+        <result column="product_name" property="productName"/>
+        <result column="batch_no" property="batchNo"/>
+        <result column="farmer_id" property="farmerId"/>
+        <result column="farmer_name" property="farmerName"/>
+        <result column="qr_code_url" property="qrCodeUrl"/>
+        <result column="status" property="status"/>
+        <result column="audit_status" property="auditStatus"/>
+        <result column="audit_remark" property="auditRemark"/>
+        <result column="remark" property="remark"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <select id="selectTraceabilityPage" resultMap="TraceabilityVOResultMap">
+        SELECT
+            t.id,
+            t.trace_code,
+            t.product_id,
+            p.product_code,
+            p.product_name,
+            t.batch_no,
+            t.farmer_id,
+            f.real_name AS farmer_name,
+            t.qr_code_url,
+            t.status,
+            t.audit_status,
+            t.audit_remark,
+            t.remark,
+            t.created_time,
+            t.updated_time
+        FROM traceability t
+        LEFT JOIN product p ON t.product_id = p.id
+        LEFT JOIN farmer f ON t.farmer_id = f.id
+        <where>
+            <if test="queryReq.traceCode != null and queryReq.traceCode != ''">
+                AND t.trace_code LIKE CONCAT('%', #{queryReq.traceCode}, '%')
+            </if>
+            <if test="queryReq.productId != null">
+                AND t.product_id = #{queryReq.productId}
+            </if>
+            <if test="queryReq.batchNo != null and queryReq.batchNo != ''">
+                AND t.batch_no LIKE CONCAT('%', #{queryReq.batchNo}, '%')
+            </if>
+            <if test="queryReq.farmerId != null">
+                AND t.farmer_id = #{queryReq.farmerId}
+            </if>
+            <if test="queryReq.status != null">
+                AND t.status = #{queryReq.status}
+            </if>
+            <if test="queryReq.auditStatus != null">
+                AND t.audit_status = #{queryReq.auditStatus}
+            </if>
+        </where>
+        ORDER BY t.created_time DESC
+    </select>
+
+    <select id="selectTraceabilityById" resultMap="TraceabilityVOResultMap">
+        SELECT
+            t.id,
+            t.trace_code,
+            t.product_id,
+            p.product_code,
+            p.product_name,
+            t.batch_no,
+            t.farmer_id,
+            f.real_name AS farmer_name,
+            t.qr_code_url,
+            t.status,
+            t.audit_status,
+            t.audit_remark,
+            t.remark,
+            t.created_time,
+            t.updated_time
+        FROM traceability t
+        LEFT JOIN product p ON t.product_id = p.id
+        LEFT JOIN farmer f ON t.farmer_id = f.id
+        WHERE t.id = #{id}
+    </select>
+
+    <select id="selectMaxTraceCodeByPrefix" resultType="java.lang.String">
+        SELECT MAX(trace_code)
+        FROM traceability
+        WHERE trace_code LIKE CONCAT(#{prefix}, '%')
+    </select>
+
+</mapper>
