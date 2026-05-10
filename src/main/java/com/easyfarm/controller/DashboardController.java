@@ -3,6 +3,7 @@ package com.easyfarm.controller;
 import com.easyfarm.common.Result;
 import com.easyfarm.entity.vo.AdminStatsVO;
 import com.easyfarm.entity.vo.CategorySalesVO;
+import com.easyfarm.entity.vo.FarmerDashboardStatsVO;
 import com.easyfarm.entity.vo.FarmerStatsVO;
 import com.easyfarm.entity.vo.ProductSalesRankVO;
 import com.easyfarm.entity.vo.SalesTrendVO;
@@ -35,6 +36,13 @@ public class DashboardController {
     @Operation(summary = "获取农户统计数据", description = "获取当前农户的店铺统计数据")
     public Result<FarmerStatsVO> getFarmerStats() {
         FarmerStatsVO stats = dashboardService.getFarmerStats();
+        return Result.success(stats);
+    }
+
+    @GetMapping("/farmer/dashboard")
+    @Operation(summary = "获取农户仪表盘数据", description = "获取农户首页仪表盘完整统计数据")
+    public Result<FarmerDashboardStatsVO> getFarmerDashboardStats() {
+        FarmerDashboardStatsVO stats = dashboardService.getFarmerDashboardStats();
         return Result.success(stats);
     }
 
