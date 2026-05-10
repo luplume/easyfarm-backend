@@ -63,10 +63,34 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
             queryReq.setCategoryIds(categoryIds);
         }
 
+        String currentRole = queryReq.getCurrentRole();
         Integer userId = UserContext.getUserId();
-        Integer farmerId = resolveFarmerIdByPermission(userId, queryReq.getQueryAll());
-        if (farmerId != null) {
+        
+        if (Constants.ROLE_ADMIN_CODE.equals(currentRole)) {
+            if (userId == null) {
+                throw new BusinessException(401, "请先登录");
+            }
+            List<Integer> roleIds = getUserRoleIds(userId);
+            if (!roleIds.contains(Constants.ROLE_SUPER_ID) && !roleIds.contains(Constants.ROLE_ADMIN_ID)) {
+                throw new BusinessException(403, "无权限访问");
+            }
+        } else if (Constants.ROLE_FARMER_CODE.equals(currentRole)) {
+            if (userId == null) {
+                throw new BusinessException(401, "请先登录");
+            }
+            List<Integer> roleIds = getUserRoleIds(userId);
+            if (!roleIds.contains(Constants.ROLE_FARMER_ID)) {
+                throw new BusinessException(403, "无权限访问，需要农户角色");
+            }
+            Integer farmerId = getFarmerIdByUserId(userId);
+            if (farmerId == null) {
+                throw new BusinessException(201, "您不是农户");
+            }
             queryReq.setFarmerId(farmerId);
+        } else {
+            if (queryReq.getStatus() == null) {
+                queryReq.setStatus(Constants.PRODUCT_STATUS_ONLINE);
+            }
         }
         
         IPage<ProductVO> result = baseMapper.selectProductPage(page, queryReq);
@@ -189,41 +213,6 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         }
         
         throw new BusinessException(201, "您无权操作此商品");
-    }
-
-    private Integer resolveFarmerIdByPermission(Integer userId, Boolean queryAll) {
-        if (userId == null) {
-            return -1;
-        }
-        
-        List<Integer> roleIds = getUserRoleIds(userId);
-        
-        if (roleIds.contains(Constants.ROLE_SUPER_ID) || roleIds.contains(Constants.ROLE_ADMIN_ID)) {
-            return null;
-        }
-        
-        boolean isFarmer = roleIds.contains(Constants.ROLE_FARMER_ID);
-        boolean isConsumer = roleIds.contains(Constants.ROLE_CONSUMER_ID);
-        
-        if (isFarmer && isConsumer) {
-            if (Boolean.TRUE.equals(queryAll)) {
-                return null;
-            } else {
-                Integer farmerId = getFarmerIdByUserId(userId);
-                return farmerId != null ? farmerId : -1;
-            }
-        }
-        
-        if (isConsumer) {
-            return null;
-        }
-        
-        if (isFarmer) {
-            Integer farmerId = getFarmerIdByUserId(userId);
-            return farmerId != null ? farmerId : -1;
-        }
-        
-        return -1;
     }
 
     /**

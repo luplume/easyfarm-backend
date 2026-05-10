@@ -43,7 +43,7 @@ public class ProductQueryReq extends PageDto {
     @Schema(description = "排序方向（asc-升序，desc-降序）")
     private String sortOrder;
 
-    @Schema(description = "是否查询全部商品（true-查询全部，false或不传-农户查询个人商品）")
-    private Boolean queryAll;
+    @Schema(description = "当前角色（CONSUMER-消费者查询已上架商品，FARMER-农户查询个人商品，ADMIN-管理员查询所有商品）")
+    private String currentRole;
 
 }
