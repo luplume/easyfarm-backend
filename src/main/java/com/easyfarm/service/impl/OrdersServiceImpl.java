@@ -79,7 +79,10 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
             return;
         }
 
-        if (roleIds.contains(Constants.ROLE_FARMER_ID)) {
+        boolean hasFarmerRole = roleIds.contains(Constants.ROLE_FARMER_ID);
+        boolean hasConsumerRole = roleIds.contains(Constants.ROLE_CONSUMER_ID);
+
+        if ("farmer".equals(queryReq.getQueryRole()) && hasFarmerRole) {
             Integer farmerId = getFarmerIdByUserId(userId);
             if (farmerId != null) {
                 queryReq.setFarmerId(farmerId);
@@ -89,7 +92,37 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
             return;
         }
 
-        if (roleIds.contains(Constants.ROLE_CONSUMER_ID)) {
+        if ("consumer".equals(queryReq.getQueryRole()) && hasConsumerRole) {
+            Integer consumerId = getConsumerIdByUserId(userId);
+            if (consumerId != null) {
+                queryReq.setConsumerId(consumerId);
+            } else {
+                queryReq.setConsumerId(-1);
+            }
+            return;
+        }
+
+        if (hasFarmerRole && hasConsumerRole) {
+            Integer consumerId = getConsumerIdByUserId(userId);
+            if (consumerId != null) {
+                queryReq.setConsumerId(consumerId);
+            } else {
+                queryReq.setConsumerId(-1);
+            }
+            return;
+        }
+
+        if (hasFarmerRole) {
+            Integer farmerId = getFarmerIdByUserId(userId);
+            if (farmerId != null) {
+                queryReq.setFarmerId(farmerId);
+            } else {
+                queryReq.setFarmerId(-1);
+            }
+            return;
+        }
+
+        if (hasConsumerRole) {
             Integer consumerId = getConsumerIdByUserId(userId);
             if (consumerId != null) {
                 queryReq.setConsumerId(consumerId);
@@ -162,11 +195,13 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
         Integer userId = UserContext.getUserId();
         Integer consumerId = null;
         Integer farmerId = null;
+        boolean isAdmin = false;
         
         if (userId != null) {
             List<Integer> roleIds = getUserRoleIds(userId);
+            isAdmin = roleIds.contains(Constants.ROLE_SUPER_ID) || roleIds.contains(Constants.ROLE_ADMIN_ID);
             
-            if (!roleIds.contains(Constants.ROLE_SUPER_ID) && !roleIds.contains(Constants.ROLE_ADMIN_ID)) {
+            if (!isAdmin) {
                 if (roleIds.contains(Constants.ROLE_FARMER_ID)) {
                     farmerId = getFarmerIdByUserId(userId);
                 }
@@ -177,6 +212,18 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
         }
         
         OrderStatsVO result = new OrderStatsVO();
+        
+        if (isAdmin) {
+            OrderStatsVO adminStats = baseMapper.selectAdminOrderStats();
+            if (adminStats != null) {
+                result.setUnpaid(adminStats.getUnpaid());
+                result.setUnshipped(adminStats.getUnshipped());
+                result.setShipped(adminStats.getShipped());
+                result.setReview(adminStats.getReview());
+                result.setRefund(adminStats.getRefund());
+            }
+            return result;
+        }
         
         if (consumerId != null) {
             OrderStatsVO consumerStats = baseMapper.selectConsumerOrderStats(consumerId);
@@ -215,7 +262,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void createOrder(OrderCreateReq orderCreateReq) {
+    public Integer createOrder(OrderCreateReq orderCreateReq) {
         for (OrderDetailCreateReq detailReq : orderCreateReq.getOrderDetails()) {
             Product product = productMapper.selectById(detailReq.getProductId());
             if (product == null) {
@@ -258,6 +305,8 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
         if (orderCreateReq.getCartIds() != null && !orderCreateReq.getCartIds().isEmpty()) {
             cartService.removeByIds(orderCreateReq.getCartIds());
         }
+        
+        return order.getId();
     }
 
     @Override
@@ -336,6 +385,37 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
         }
         order.setStatus(Constants.ORDER_STATUS_COMPLETED);
         order.setReceiveTime(LocalDateTime.now());
+        order.setUpdatedTime(LocalDateTime.now());
+        this.updateById(order);
+    }
+
+    @Override
+    public void payOrder(Integer id) {
+        Orders order = this.getById(id);
+        if (order == null) {
+            throw new BusinessException(201, "订单不存在");
+        }
+        if (!order.getStatus().equals(Constants.ORDER_STATUS_PENDING_PAYMENT)) {
+            throw new BusinessException(201, "只有待支付的订单可以支付");
+        }
+        order.setStatus(Constants.ORDER_STATUS_PENDING_SHIP);
+        order.setPayTime(LocalDateTime.now());
+        order.setUpdatedTime(LocalDateTime.now());
+        this.updateById(order);
+    }
+
+    @Override
+    public void refundOrder(Integer id) {
+        Orders order = this.getById(id);
+        if (order == null) {
+            throw new BusinessException(201, "订单不存在");
+        }
+        if (order.getStatus().equals(Constants.ORDER_STATUS_PENDING_PAYMENT) || 
+            order.getStatus().equals(Constants.ORDER_STATUS_CANCELLED) ||
+            order.getStatus().equals(Constants.ORDER_STATUS_REFUNDED)) {
+            throw new BusinessException(201, "该订单状态不支持退款");
+        }
+        order.setStatus(Constants.ORDER_STATUS_REFUNDED);
         order.setUpdatedTime(LocalDateTime.now());
         this.updateById(order);
     }

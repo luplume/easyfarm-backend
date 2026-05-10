@@ -58,9 +58,9 @@ public class OrdersController {
 
     @PostMapping
     @Operation(summary = "新增订单", description = "新增订单信息接口")
-    public Result<Void> create(@Valid @RequestBody OrderCreateReq orderCreateReq) {
-        ordersService.createOrder(orderCreateReq);
-        return Result.success();
+    public Result<Integer> create(@Valid @RequestBody OrderCreateReq orderCreateReq) {
+        Integer orderId = ordersService.createOrder(orderCreateReq);
+        return Result.success(orderId);
     }
 
     @PutMapping("/{id}")
@@ -110,6 +110,22 @@ public class OrdersController {
     public Result<Void> confirmReceive(
             @Parameter(description = "订单ID") @PathVariable Integer id) {
         ordersService.confirmReceive(id);
+        return Result.success();
+    }
+
+    @PutMapping("/{id}/pay")
+    @Operation(summary = "支付订单", description = "支付订单接口")
+    public Result<Void> payOrder(
+            @Parameter(description = "订单ID") @PathVariable Integer id) {
+        ordersService.payOrder(id);
+        return Result.success();
+    }
+
+    @PutMapping("/{id}/refund")
+    @Operation(summary = "申请退款", description = "申请退款接口")
+    public Result<Void> refundOrder(
+            @Parameter(description = "订单ID") @PathVariable Integer id) {
+        ordersService.refundOrder(id);
         return Result.success();
     }
 }

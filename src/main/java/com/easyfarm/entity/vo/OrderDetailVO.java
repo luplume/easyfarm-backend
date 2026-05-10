@@ -35,4 +35,7 @@ public class OrderDetailVO implements Serializable {
 
     @Schema(description = "该商品的总金额")
     private BigDecimal totalPrice;
+
+    @Schema(description = "商品单位")
+    private String unit;
 }

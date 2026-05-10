@@ -45,8 +45,9 @@ public interface IOrdersService extends IService<Orders> {
     /**
      * 创建订单
      * @param orderCreateReq 创建参数
+     * @return 订单ID
      */
-    void createOrder(OrderCreateReq orderCreateReq) throws BusinessException;
+    Integer createOrder(OrderCreateReq orderCreateReq) throws BusinessException;
 
     /**
      * 更新订单
@@ -83,4 +84,16 @@ public interface IOrdersService extends IService<Orders> {
      * @param id 订单id
      */
     void confirmReceive(Integer id);
+
+    /**
+     * 支付订单
+     * @param id 订单id
+     */
+    void payOrder(Integer id);
+
+    /**
+     * 申请退款
+     * @param id 订单id
+     */
+    void refundOrder(Integer id);
 }

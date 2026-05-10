@@ -29,4 +29,7 @@ public class OrdersQueryReq extends PageDto implements Serializable {
     @Schema(description = "关联农户表ID")
     private Integer farmerId;
 
+    @Schema(description = "查询角色：consumer-消费者订单，farmer-农户订单")
+    private String queryRole;
+
 }

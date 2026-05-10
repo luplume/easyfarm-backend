@@ -11,6 +11,7 @@
         <result column="detail_quantity" property="quantity"/>
         <result column="detail_unit_price" property="unitPrice"/>
         <result column="detail_total_price" property="totalPrice"/>
+        <result column="detail_unit" property="unit"/>
     </resultMap>
 
     <resultMap id="OrdersVOResultMap" type="com.easyfarm.entity.vo.OrdersVO">
@@ -106,7 +107,8 @@
             p.cover_image AS detail_cover_image,
             od.quantity AS detail_quantity,
             od.unit_price AS detail_unit_price,
-            od.total_price AS detail_total_price
+            od.total_price AS detail_total_price,
+            p.unit AS detail_unit
         FROM order_detail od
         LEFT JOIN product p ON od.product_id = p.id
         WHERE od.order_id = #{orderId}
@@ -164,6 +166,16 @@
         LEFT JOIN order_detail od ON o.id = od.order_id
         LEFT JOIN product p ON od.product_id = p.id
         WHERE p.farmer_id = #{farmerId}
+    </select>
+
+    <select id="selectAdminOrderStats" resultMap="OrderStatsVOResultMap">
+        SELECT
+            SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END) AS unpaid,
+            SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END) AS unshipped,
+            SUM(CASE WHEN status = 2 THEN 1 ELSE 0 END) AS shipped,
+            SUM(CASE WHEN status = 3 THEN 1 ELSE 0 END) AS review,
+            SUM(CASE WHEN status = 5 THEN 1 ELSE 0 END) AS refund
+        FROM `order`
     </select>
 
     <select id="sumTotalAmount" resultType="java.math.BigDecimal">

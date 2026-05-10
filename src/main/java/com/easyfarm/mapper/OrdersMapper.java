@@ -25,6 +25,8 @@ public interface OrdersMapper extends BaseMapper<Orders> {
 
     OrderStatsVO selectFarmerOrderStats(@Param("farmerId") Integer farmerId);
 
+    OrderStatsVO selectAdminOrderStats();
+
     List<OrderDetailVO> selectOrderDetailsByOrderId(@Param("orderId") Integer orderId);
 
     OrdersVO selectOrderDetailById(@Param("id") Integer id);
