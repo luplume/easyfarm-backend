@@ -1,6 +1,7 @@
 package com.easyfarm.entity.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -8,6 +9,7 @@ import lombok.Data;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.util.List;
 
 @Data
 @Schema(description = "订单创建请求")
@@ -33,4 +35,12 @@ public class OrderCreateReq implements Serializable {
 
     @Schema(description = "订单状态：0-待支付，1-待发货，2-已发货，3-已完成，4-已取消，5-已退款")
     private Integer status;
+
+    @Schema(description = "购物车ID列表")
+    private List<Integer> cartIds;
+
+    @Schema(description = "订单明细列表")
+    @NotNull(message = "订单明细不能为空")
+    @Valid
+    private List<OrderDetailCreateReq> orderDetails;
 }

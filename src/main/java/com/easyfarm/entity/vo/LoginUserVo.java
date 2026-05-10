@@ -30,6 +30,9 @@ public class LoginUserVo implements Serializable {
     @Schema(description = "账号状态：0-禁用，1-启用")
     private Integer status;
 
+    @Schema(description = "消费者ID")
+    private Integer consumerId;
+
     @Schema(description = "最后登录时间")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime lastLoginTime;

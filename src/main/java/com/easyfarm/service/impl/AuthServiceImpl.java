@@ -2,11 +2,13 @@ package com.easyfarm.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.easyfarm.common.ErrorCode;
+import com.easyfarm.entity.Consumer;
 import com.easyfarm.entity.User;
 import com.easyfarm.entity.dto.LoginRequest;
 import com.easyfarm.entity.dto.LoginResponse;
 import com.easyfarm.entity.dto.RegisterRequest;
 import com.easyfarm.entity.vo.LoginUserVo;
+import com.easyfarm.mapper.ConsumerMapper;
 import com.easyfarm.security.SecurityConstants;
 import com.easyfarm.security.TokenService;
 import com.easyfarm.security.UserContext;
@@ -35,6 +37,7 @@ public class AuthServiceImpl implements IAuthService {
     private final JwtUtils jwtUtils;
     private final TokenService tokenService;
     private final RedisTemplate<String, Object> redisTemplate;
+    private final ConsumerMapper consumerMapper;
 
     @Value("${spring.security.login.max-attempts}")
     private int maxLoginAttempts;
@@ -88,6 +91,14 @@ public class AuthServiceImpl implements IAuthService {
         if (!userService.save(user)) {
             throw ErrorCode.BUSINESS_ERROR.asException("注册失败，请稍后重试");
         }
+
+        // 自动创建消费者记录
+        Consumer consumer = new Consumer();
+        consumer.setUserId(user.getId());
+        consumer.setNickname(request.getUsername());
+        consumer.setCreatedTime(LocalDateTime.now());
+        consumer.setUpdatedTime(LocalDateTime.now());
+        consumerMapper.insert(consumer);
     }
 
     @Override
@@ -190,6 +201,15 @@ public class AuthServiceImpl implements IAuthService {
         vo.setAvatar(user.getAvatar());
         vo.setStatus(user.getStatus());
         vo.setLastLoginTime(user.getLastLoginTime());
+
+        // 查询消费者ID
+        LambdaQueryWrapper<Consumer> consumerQuery = new LambdaQueryWrapper<>();
+        consumerQuery.eq(Consumer::getUserId, user.getId());
+        Consumer consumer = consumerMapper.selectOne(consumerQuery);
+        if (consumer != null) {
+            vo.setConsumerId(consumer.getId());
+        }
+
         return vo;
     }
 }

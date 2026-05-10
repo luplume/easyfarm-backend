@@ -11,8 +11,14 @@
         <result column="product_cover_image" property="productCoverImage"/>
         <result column="product_price" property="productPrice"/>
         <result column="product_stock" property="productStock"/>
+        <result column="product_spec" property="productSpec"/>
+        <result column="product_unit" property="productUnit"/>
         <result column="quantity" property="quantity"/>
         <result column="subtotal" property="subtotal"/>
+        <result column="shop_id" property="shopId"/>
+        <result column="shop_name" property="shopName"/>
+        <result column="shop_avatar" property="shopAvatar"/>
+        <result column="is_invalid" property="isInvalid"/>
         <result column="created_time" property="createdTime"/>
         <result column="updated_time" property="updatedTime"/>
     </resultMap>
@@ -27,13 +33,20 @@
             p.cover_image AS product_cover_image,
             p.price AS product_price,
             p.stock AS product_stock,
+            p.description AS product_spec,
+            p.unit AS product_unit,
             sc.quantity,
             (p.price * sc.quantity) AS subtotal,
+            s.id AS shop_id,
+            s.shop_name,
+            s.avatar AS shop_avatar,
+            CASE WHEN p.stock &lt; sc.quantity OR p.status = 0 OR p.is_deleted = 1 THEN true ELSE false END AS is_invalid,
             sc.created_time,
             sc.updated_time
         FROM shopping_cart sc
         LEFT JOIN consumer c ON sc.consumer_id = c.id
         LEFT JOIN product p ON sc.product_id = p.id
+        LEFT JOIN shop s ON p.shop_id = s.id
         <where>
             <if test="req.consumerId != null">
                 AND sc.consumer_id = #{req.consumerId}

@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import jakarta.validation.Valid;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/carts")
@@ -57,6 +58,13 @@ public class CartController {
     public Result<Void> delete(
             @Parameter(description = "购物车ID") @PathVariable Integer id) {
         cartService.deleteCart(id);
+        return Result.success();
+    }
+
+    @DeleteMapping("/batch")
+    @Operation(summary = "批量删除购物车", description = "批量删除购物车信息接口")
+    public Result<Void> deleteBatch(@RequestBody List<Integer> ids) {
+        cartService.deleteBatch(ids);
         return Result.success();
     }
 }

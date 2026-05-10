@@ -15,6 +15,8 @@
         <result column="farmer_name" property="farmerName"/>
         <result column="shop_id" property="shopId"/>
         <result column="shop_name" property="shopName"/>
+        <result column="shop_avatar" property="shopAvatar"/>
+        <result column="shop_description" property="shopDescription"/>
         <result column="category_id" property="categoryId"/>
         <result column="category_name" property="categoryName"/>
         <result column="status" property="status"/>
@@ -36,6 +38,8 @@
             f.real_name AS farmer_name,
             p.shop_id,
             s.shop_name,
+            s.avatar AS shop_avatar,
+            s.description AS shop_description,
             p.category_id,
             c.category_name,
             p.status,

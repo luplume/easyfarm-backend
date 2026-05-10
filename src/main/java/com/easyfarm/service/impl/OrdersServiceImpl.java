@@ -5,17 +5,18 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.easyfarm.common.BusinessException;
 import com.easyfarm.common.Constants;
-import com.easyfarm.entity.Consumer;
-import com.easyfarm.entity.Farmer;
-import com.easyfarm.entity.Orders;
-import com.easyfarm.entity.UserRole;
+import com.easyfarm.entity.*;
 import com.easyfarm.entity.dto.OrderCreateReq;
+import com.easyfarm.entity.dto.OrderDetailCreateReq;
 import com.easyfarm.entity.dto.OrderUpdateReq;
 import com.easyfarm.entity.dto.OrdersQueryReq;
 import com.easyfarm.entity.vo.OrderDetailVO;
 import com.easyfarm.entity.vo.OrderStatsVO;
 import com.easyfarm.entity.vo.OrdersVO;
+import com.easyfarm.mapper.OrderDetailMapper;
 import com.easyfarm.mapper.OrdersMapper;
+import com.easyfarm.mapper.ProductMapper;
+import com.easyfarm.service.ICartService;
 import com.easyfarm.service.IConsumerService;
 import com.easyfarm.service.IFarmerService;
 import com.easyfarm.service.IOrdersService;
@@ -25,6 +26,7 @@ import com.easyfarm.security.UserContext;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -41,6 +43,15 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
 
     @Autowired
     private IFarmerService farmerService;
+
+    @Autowired
+    private OrderDetailMapper orderDetailMapper;
+
+    @Autowired
+    private ProductMapper productMapper;
+
+    @Autowired
+    private ICartService cartService;
 
     @Override
     public IPage<OrdersVO> getOrdersPage(OrdersQueryReq queryReq) {
@@ -203,15 +214,50 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void createOrder(OrderCreateReq orderCreateReq) {
+        for (OrderDetailCreateReq detailReq : orderCreateReq.getOrderDetails()) {
+            Product product = productMapper.selectById(detailReq.getProductId());
+            if (product == null) {
+                throw new BusinessException(201, "商品不存在: " + detailReq.getProductId());
+            }
+            if (product.getStock() < detailReq.getQuantity()) {
+                throw new BusinessException(201, "商品库存不足: " + product.getProductName());
+            }
+        }
+        
         Orders order = new Orders();
         BeanUtils.copyProperties(orderCreateReq, order);
+        
+        if (order.getOrderNo() == null || order.getOrderNo().isEmpty()) {
+            String orderNo = generateOrderNo();
+            order.setOrderNo(orderNo);
+        }
+        
         if (order.getStatus() == null) {
             order.setStatus(Constants.ORDER_STATUS_PENDING_PAYMENT);
         }
         order.setCreatedTime(LocalDateTime.now());
         order.setUpdatedTime(LocalDateTime.now());
         save(order);
+        
+        if (orderCreateReq.getOrderDetails() != null && !orderCreateReq.getOrderDetails().isEmpty()) {
+            for (OrderDetailCreateReq detailReq : orderCreateReq.getOrderDetails()) {
+                OrderDetail detail = new OrderDetail();
+                BeanUtils.copyProperties(detailReq, detail);
+                detail.setOrderId(order.getId());
+                orderDetailMapper.insert(detail);
+                
+                Product product = productMapper.selectById(detailReq.getProductId());
+                product.setStock(product.getStock() - detailReq.getQuantity());
+                product.setUpdatedTime(LocalDateTime.now());
+                productMapper.updateById(product);
+            }
+        }
+        
+        if (orderCreateReq.getCartIds() != null && !orderCreateReq.getCartIds().isEmpty()) {
+            cartService.removeByIds(orderCreateReq.getCartIds());
+        }
     }
 
     @Override
@@ -292,5 +338,12 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
         order.setReceiveTime(LocalDateTime.now());
         order.setUpdatedTime(LocalDateTime.now());
         this.updateById(order);
+    }
+
+    private String generateOrderNo() {
+        LocalDateTime now = LocalDateTime.now();
+        String timestamp = now.format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
+        int random = (int) (Math.random() * 9000) + 1000;
+        return "ORD" + timestamp + random;
     }
 }

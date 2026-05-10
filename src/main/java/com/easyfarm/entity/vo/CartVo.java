@@ -37,11 +37,29 @@ public class CartVo implements Serializable {
     @Schema(description = "商品库存")
     private Integer productStock;
 
+    @Schema(description = "商品规格")
+    private String productSpec;
+
+    @Schema(description = "商品单位")
+    private String productUnit;
+
     @Schema(description = "商品数量")
     private Integer quantity;
 
     @Schema(description = "小计金额")
     private BigDecimal subtotal;
+
+    @Schema(description = "店铺ID")
+    private Integer shopId;
+
+    @Schema(description = "店铺名称")
+    private String shopName;
+
+    @Schema(description = "店铺头像")
+    private String shopAvatar;
+
+    @Schema(description = "是否失效（库存不足或商品下架）")
+    private Boolean isInvalid;
 
     @Schema(description = "创建时间")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")

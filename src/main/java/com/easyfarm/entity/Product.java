@@ -68,6 +68,11 @@ public class Product implements Serializable {
     private String description;
 
     /**
+     * 单位（如：斤、kg、个等）
+     */
+    private String unit;
+
+    /**
      * 关联农户表ID
      */
     private Integer farmerId;

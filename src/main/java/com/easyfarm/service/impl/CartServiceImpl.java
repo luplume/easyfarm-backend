@@ -6,19 +6,23 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.easyfarm.common.BusinessException;
 import com.easyfarm.entity.Consumer;
 import com.easyfarm.entity.Product;
+import com.easyfarm.entity.Shop;
 import com.easyfarm.entity.ShoppingCart;
 import com.easyfarm.entity.dto.*;
 import com.easyfarm.entity.vo.CartVo;
 import com.easyfarm.mapper.ConsumerMapper;
 import com.easyfarm.mapper.ProductMapper;
+import com.easyfarm.mapper.ShopMapper;
 import com.easyfarm.mapper.CartMapper;
 import com.easyfarm.service.ICartService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.easyfarm.utils.UrlUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class CartServiceImpl extends ServiceImpl<CartMapper, ShoppingCart> implements ICartService {
@@ -29,10 +33,20 @@ public class CartServiceImpl extends ServiceImpl<CartMapper, ShoppingCart> imple
     @Autowired
     private ConsumerMapper consumerMapper;
 
+    @Autowired
+    private ShopMapper shopMapper;
+
     @Override
     public IPage<CartVo> getCartsByPage(CartQueryReq cartQueryReq) {
         Page<CartVo> page = new Page<>(cartQueryReq.getCurrent(), cartQueryReq.getSize());
-        return baseMapper.selectCartPage(page, cartQueryReq);
+        IPage<CartVo> result = baseMapper.selectCartPage(page, cartQueryReq);
+        
+        for (CartVo vo : result.getRecords()) {
+            vo.setProductCoverImage(UrlUtils.getFullUrl(vo.getProductCoverImage()));
+            vo.setShopAvatar(UrlUtils.getFullUrl(vo.getShopAvatar()));
+        }
+        
+        return result;
     }
 
     @Override
@@ -92,7 +106,7 @@ public class CartServiceImpl extends ServiceImpl<CartMapper, ShoppingCart> imple
             throw new BusinessException(201, "商品不存在");
         }
 
-        if (product.getStock() < cartUpdateReq.getQuantity()) {
+        if (cartUpdateReq.getQuantity() != null && product.getStock() < cartUpdateReq.getQuantity()) {
             throw new BusinessException(201, "商品库存不足");
         }
 
@@ -108,6 +122,14 @@ public class CartServiceImpl extends ServiceImpl<CartMapper, ShoppingCart> imple
             throw new BusinessException(201, "购物车记录不存在");
         }
         removeById(id);
+    }
+
+    @Override
+    public void deleteBatch(List<Integer> ids) throws BusinessException {
+        if (ids == null || ids.isEmpty()) {
+            throw new BusinessException(201, "删除ID列表不能为空");
+        }
+        removeByIds(ids);
     }
 
     private CartVo convertToVo(ShoppingCart cart) {
@@ -130,11 +152,24 @@ public class CartServiceImpl extends ServiceImpl<CartMapper, ShoppingCart> imple
             Product product = productMapper.selectById(cart.getProductId());
             if (product != null) {
                 vo.setProductName(product.getProductName());
-                vo.setProductCoverImage(product.getCoverImage());
+                vo.setProductCoverImage(UrlUtils.getFullUrl(product.getCoverImage()));
                 vo.setProductPrice(product.getPrice());
                 vo.setProductStock(product.getStock());
+                vo.setProductSpec(product.getDescription());
                 if (product.getPrice() != null && cart.getQuantity() != null) {
                     vo.setSubtotal(product.getPrice().multiply(new BigDecimal(cart.getQuantity())));
+                }
+                // 判断是否失效
+                boolean invalid = product.getStock() < cart.getQuantity() || product.getStatus() == 0 || product.getIsDeleted() == 1;
+                vo.setIsInvalid(invalid);
+                // 填充店铺信息
+                if (product.getShopId() != null) {
+                    Shop shop = shopMapper.selectById(product.getShopId());
+                    if (shop != null) {
+                        vo.setShopId(shop.getId());
+                        vo.setShopName(shop.getShopName());
+                        vo.setShopAvatar(UrlUtils.getFullUrl(shop.getAvatar()));
+                    }
                 }
             }
         }

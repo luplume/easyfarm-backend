@@ -1,6 +1,8 @@
 # 服务配置
 server:
   port: 8080
+  # 服务器基础URL，用于拼接图片等静态资源地址
+  base-url: http://localhost:8080
 #  servlet:
 #    # API统一前缀配置
 #    context-path: /api

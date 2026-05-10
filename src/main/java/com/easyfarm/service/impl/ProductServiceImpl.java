@@ -21,6 +21,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easyfarm.service.IShopService;
 import com.easyfarm.service.IUserRoleService;
 import com.easyfarm.utils.ProductCodeGenerator;
+import com.easyfarm.utils.UrlUtils;
 import com.easyfarm.security.UserContext;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,22 +58,19 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
     public IPage<ProductVO> getProductPage(ProductQueryReq queryReq) {
         Page<ProductVO> page = new Page<>(queryReq.getCurrent(), queryReq.getSize());
         
-        // 获取分类ID及其子分类ID，一次查询全部分类后在内存中构建
         if (queryReq.getCategoryId() != null) {
             List<Integer> categoryIds = categoryService.getCategoryIdsWithChildren(queryReq.getCategoryId());
             queryReq.setCategoryIds(categoryIds);
         }
 
-        // 权限判断，根据用户角色设置查询条件
         Integer userId = UserContext.getUserId();
-        Integer farmerId = resolveFarmerIdByPermission(userId);
+        Integer farmerId = resolveFarmerIdByPermission(userId, queryReq.getQueryAll());
         if (farmerId != null) {
             queryReq.setFarmerId(farmerId);
         }
         
         IPage<ProductVO> result = baseMapper.selectProductPage(page, queryReq);
         
-        // 批量构建分类路径
         List<Integer> categoryIds = result.getRecords().stream()
                 .map(ProductVO::getCategoryId)
                 .distinct()
@@ -80,6 +78,9 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         Map<Integer, String> categoryPathMap = categoryService.batchBuildCategoryPath(categoryIds);
         for (ProductVO vo : result.getRecords()) {
             vo.setCategoryPath(categoryPathMap.get(vo.getCategoryId()));
+            vo.setCoverImage(UrlUtils.getFullUrl(vo.getCoverImage()));
+            vo.setSliderImages(processSliderImages(vo.getSliderImages()));
+            vo.setShopAvatar(UrlUtils.getFullUrl(vo.getShopAvatar()));
         }
         
         return result;
@@ -190,30 +191,38 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         throw new BusinessException(201, "您无权操作此商品");
     }
 
-    private Integer resolveFarmerIdByPermission(Integer userId) {
+    private Integer resolveFarmerIdByPermission(Integer userId, Boolean queryAll) {
         if (userId == null) {
             return -1;
         }
         
         List<Integer> roleIds = getUserRoleIds(userId);
         
-        // 管理员可查看所有商品
         if (roleIds.contains(Constants.ROLE_SUPER_ID) || roleIds.contains(Constants.ROLE_ADMIN_ID)) {
             return null;
         }
         
-        // 消费者可查看所有商品
-        if (roleIds.contains(Constants.ROLE_CONSUMER_ID)) {
+        boolean isFarmer = roleIds.contains(Constants.ROLE_FARMER_ID);
+        boolean isConsumer = roleIds.contains(Constants.ROLE_CONSUMER_ID);
+        
+        if (isFarmer && isConsumer) {
+            if (Boolean.TRUE.equals(queryAll)) {
+                return null;
+            } else {
+                Integer farmerId = getFarmerIdByUserId(userId);
+                return farmerId != null ? farmerId : -1;
+            }
+        }
+        
+        if (isConsumer) {
             return null;
         }
         
-        // 农户只能查看自己的商品
-        if (roleIds.contains(Constants.ROLE_FARMER_ID)) {
+        if (isFarmer) {
             Integer farmerId = getFarmerIdByUserId(userId);
             return farmerId != null ? farmerId : -1;
         }
         
-        // 其他用户无权查看
         return -1;
     }
 
@@ -323,11 +332,56 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         ProductVO vo = new ProductVO();
         BeanUtils.copyProperties(product, vo);
         
+        vo.setCoverImage(UrlUtils.getFullUrl(product.getCoverImage()));
+        vo.setSliderImages(processSliderImages(product.getSliderImages()));
+        
         if (product.getCategoryId() != null) {
             String categoryPath = categoryService.buildCategoryPath(product.getCategoryId());
             vo.setCategoryPath(categoryPath);
         }
         
+        if (product.getShopId() != null) {
+            com.easyfarm.entity.Shop shop = shopService.getById(product.getShopId());
+            if (shop != null) {
+                vo.setShopName(shop.getShopName());
+                vo.setShopAvatar(UrlUtils.getFullUrl(shop.getAvatar()));
+                vo.setShopDescription(shop.getDescription());
+            }
+        }
+        
         return vo;
+    }
+
+    private String processSliderImages(String sliderImages) {
+        if (!StringUtils.hasText(sliderImages)) {
+            return sliderImages;
+        }
+        
+        try {
+            String cleaned = sliderImages.trim();
+            if (cleaned.startsWith("[") && cleaned.endsWith("]")) {
+                cleaned = cleaned.substring(1, cleaned.length() - 1);
+            }
+            
+            if (cleaned.isEmpty()) {
+                return sliderImages;
+            }
+            
+            StringBuilder result = new StringBuilder("[");
+            String[] parts = cleaned.split(",");
+            for (int i = 0; i < parts.length; i++) {
+                String url = parts[i].trim().replace("\"", "");
+                if (StringUtils.hasText(url)) {
+                    if (i > 0) {
+                        result.append(",");
+                    }
+                    result.append("\"").append(UrlUtils.getFullUrl(url)).append("\"");
+                }
+            }
+            result.append("]");
+            return result.toString();
+        } catch (Exception e) {
+            return sliderImages;
+        }
     }
 }

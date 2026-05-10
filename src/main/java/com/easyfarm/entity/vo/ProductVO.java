@@ -50,6 +50,12 @@ public class ProductVO implements Serializable {
     @Schema(description = "店铺名称")
     private String shopName;
 
+    @Schema(description = "店铺头像")
+    private String shopAvatar;
+
+    @Schema(description = "店铺描述")
+    private String shopDescription;
+
     @Schema(description = "关联分类表ID")
     private Integer categoryId;
 

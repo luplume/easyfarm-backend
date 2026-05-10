@@ -15,7 +15,6 @@ public class OrderDetailCreateReq implements Serializable {
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "关联订单表ID")
-    @NotNull(message = "订单ID不能为空")
     private Integer orderId;
 
     @Schema(description = "关联商品表ID")

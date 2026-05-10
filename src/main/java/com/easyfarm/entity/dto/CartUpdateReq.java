@@ -13,7 +13,6 @@ public class CartUpdateReq implements Serializable {
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "购物车ID")
-    @NotNull(message = "购物车ID不能为空")
     private Integer id;
 
     @Schema(description = "商品数量")

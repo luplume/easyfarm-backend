@@ -6,6 +6,7 @@ import com.easyfarm.common.BusinessException;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.easyfarm.entity.dto.*;
 import com.easyfarm.entity.vo.CartVo;
+import java.util.List;
 
 public interface ICartService extends IService<ShoppingCart> {
 
@@ -40,4 +41,10 @@ public interface ICartService extends IService<ShoppingCart> {
      * @param id 购物车ID
      */
     void deleteCart(Integer id) throws BusinessException;
+
+    /**
+     * 批量删除购物车
+     * @param ids 购物车ID列表
+     */
+    void deleteBatch(List<Integer> ids) throws BusinessException;
 }
