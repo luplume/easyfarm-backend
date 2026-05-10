@@ -47,6 +47,9 @@
             <if test="queryReq.productId != null">
                 AND t.product_id = #{queryReq.productId}
             </if>
+            <if test="queryReq.productName != null and queryReq.productName != ''">
+                AND p.product_name LIKE CONCAT('%', #{queryReq.productName}, '%')
+            </if>
             <if test="queryReq.batchNo != null and queryReq.batchNo != ''">
                 AND t.batch_no LIKE CONCAT('%', #{queryReq.batchNo}, '%')
             </if>

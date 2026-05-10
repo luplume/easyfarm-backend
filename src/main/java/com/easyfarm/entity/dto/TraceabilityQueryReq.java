@@ -16,13 +16,16 @@ public class TraceabilityQueryReq extends PageDto {
     @Schema(description = "商品ID")
     private Integer productId;
 
+    @Schema(description = "商品名称")
+    private String productName;
+
     @Schema(description = "生产批次")
     private String batchNo;
 
     @Schema(description = "农户ID")
     private Integer farmerId;
 
-    @Schema(description = "状态：0-草稿，1-已发布，2-已下架")
+    @Schema(description = "状态：0-未发布，1-已发布，2-已下架")
     private Integer status;
 
     @Schema(description = "审核状态：0-待审核，1-已通过，2-未通过")
