@@ -3,6 +3,7 @@ package com.easyfarm.controller;
 import com.easyfarm.entity.dto.ShopCreateReq;
 import com.easyfarm.entity.dto.ShopQueryReq;
 import com.easyfarm.entity.dto.ShopUpdateReq;
+import com.easyfarm.entity.vo.ShopStatsVO;
 import com.easyfarm.entity.vo.ShopVO;
 import com.easyfarm.service.IShopService;
 import com.easyfarm.common.Result;
@@ -42,6 +43,13 @@ public class ShopController {
     public Result<ShopVO> getCurrentShop() {
         ShopVO shop = shopService.getMyShop();
         return Result.success(shop);
+    }
+
+    @GetMapping("/current/stats")
+    @Operation(summary = "获取当前用户的店铺数据概览", description = "获取当前登录用户的店铺数据概览")
+    public Result<ShopStatsVO> getCurrentShopStats() {
+        ShopStatsVO stats = shopService.getMyShopStats();
+        return Result.success(stats);
     }
 
     @PostMapping

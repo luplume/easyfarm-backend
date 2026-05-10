@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.easyfarm.entity.dto.ShopCreateReq;
 import com.easyfarm.entity.dto.ShopQueryReq;
 import com.easyfarm.entity.dto.ShopUpdateReq;
+import com.easyfarm.entity.vo.ShopStatsVO;
 import com.easyfarm.entity.vo.ShopVO;
 
 public interface IShopService extends IService<Shop> {
@@ -36,6 +37,12 @@ public interface IShopService extends IService<Shop> {
      * @return 店铺信息
      */
     ShopVO getMyShop();
+
+    /**
+     * 获取当前登录用户的店铺数据概览
+     * @return 店铺数据概览
+     */
+    ShopStatsVO getMyShopStats();
 
     /**
      * 创建店铺

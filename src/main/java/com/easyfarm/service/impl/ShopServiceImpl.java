@@ -9,6 +9,7 @@ import com.easyfarm.entity.Shop;
 import com.easyfarm.entity.dto.ShopCreateReq;
 import com.easyfarm.entity.dto.ShopQueryReq;
 import com.easyfarm.entity.dto.ShopUpdateReq;
+import com.easyfarm.entity.vo.ShopStatsVO;
 import com.easyfarm.entity.vo.ShopVO;
 import com.easyfarm.mapper.ShopMapper;
 import com.easyfarm.service.IFarmerService;
@@ -21,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Service
@@ -61,6 +63,29 @@ public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop> implements IS
 
         ShopVO shop = baseMapper.selectShopVOByFarmerId(farmer.getId());
         return shop;
+    }
+
+    @Override
+    public ShopStatsVO getMyShopStats() {
+        Integer userId = UserContext.getUserId();
+
+        LambdaQueryWrapper<Farmer> farmerQuery = new LambdaQueryWrapper<>();
+        farmerQuery.eq(Farmer::getUserId, userId);
+        Farmer farmer = farmerService.getOne(farmerQuery);
+        if (farmer == null) {
+            throw new BusinessException(201, "您还不是农户，请先申请农户认证");
+        }
+
+        ShopStatsVO stats = baseMapper.selectShopStatsByFarmerId(farmer.getId());
+        if (stats == null) {
+            stats = new ShopStatsVO();
+            stats.setTotalSales(BigDecimal.ZERO);
+            stats.setTotalOrders(0);
+            stats.setTotalProducts(0);
+            stats.setMonthlySales(BigDecimal.ZERO);
+            stats.setMonthlyOrders(0);
+        }
+        return stats;
     }
 
     @Override

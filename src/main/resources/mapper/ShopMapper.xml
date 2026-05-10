@@ -100,4 +100,17 @@
         WHERE s.farmer_id = #{farmerId}
     </select>
 
+    <select id="selectShopStatsByFarmerId" resultType="com.easyfarm.entity.vo.ShopStatsVO">
+        SELECT
+            IFNULL(ROUND(SUM(CASE WHEN o.status IN (2, 3) THEN o.total_amount ELSE 0 END), 2), 0) AS totalSales,
+            COUNT(DISTINCT CASE WHEN o.status IN (0, 1, 2, 3) THEN o.id END) AS totalOrders,
+            (SELECT COUNT(*) FROM product WHERE farmer_id = #{farmerId} AND is_deleted = 0) AS totalProducts,
+            IFNULL(ROUND(SUM(CASE WHEN o.status IN (2, 3) AND YEAR(o.created_time) = YEAR(CURDATE()) AND MONTH(o.created_time) = MONTH(CURDATE()) THEN o.total_amount ELSE 0 END), 2), 0) AS monthlySales,
+            COUNT(DISTINCT CASE WHEN YEAR(o.created_time) = YEAR(CURDATE()) AND MONTH(o.created_time) = MONTH(CURDATE()) THEN o.id END) AS monthlyOrders
+        FROM `order` o
+        LEFT JOIN order_detail od ON o.id = od.order_id
+        LEFT JOIN product p ON od.product_id = p.id
+        WHERE p.farmer_id = #{farmerId}
+    </select>
+
 </mapper>
