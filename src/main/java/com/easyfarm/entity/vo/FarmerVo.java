@@ -39,7 +39,13 @@ public class FarmerVo implements Serializable {
     @Schema(description = "详细地址")
     private String detailAddress;
 
-    @Schema(description = "认证图片")
+    @Schema(description = "身份证正面图片")
+    private String idCardFront;
+
+    @Schema(description = "身份证反面图片")
+    private String idCardBack;
+
+    @Schema(description = "认证图片（已废弃）")
     private String certificationImage;
 
     @Schema(description = "状态：0-未认证，1-待审核，2-已认证，3-认证失败，4-禁用")

@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.easyfarm.common.BusinessException;
 import com.easyfarm.common.Constants;
 import com.easyfarm.entity.Farmer;
+import com.easyfarm.entity.Shop;
 import com.easyfarm.entity.User;
 import com.easyfarm.entity.UserRole;
 import com.easyfarm.entity.dto.*;
@@ -16,6 +17,7 @@ import com.easyfarm.mapper.UserRoleMapper;
 import com.easyfarm.service.IFarmerService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easyfarm.service.IFileStorageService;
+import com.easyfarm.service.IShopService;
 import com.easyfarm.security.UserContext;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,6 +37,9 @@ public class FarmerServiceImpl extends ServiceImpl<FarmerMapper, Farmer> impleme
 
     @Autowired
     IFileStorageService fileStorageService;
+
+    @Autowired
+    IShopService shopService;
 
     @Override
     public IPage<FarmerVo> getFarmersByPage(FarmerQueryReq farmerQueryReq) {
@@ -114,6 +119,15 @@ public class FarmerServiceImpl extends ServiceImpl<FarmerMapper, Farmer> impleme
             throw new BusinessException(201, "该身份证号已被其他用户使用");
         }
 
+        if (StringUtils.hasText(farmerAuthReq.getPhone())) {
+            User user = userMapper.selectById(userId);
+            if (user != null && !farmerAuthReq.getPhone().equals(user.getPhone())) {
+                user.setPhone(farmerAuthReq.getPhone());
+                user.setUpdatedTime(LocalDateTime.now());
+                userMapper.updateById(user);
+            }
+        }
+
         Farmer existingFarmer = baseMapper.selectOne(
                 new LambdaQueryWrapper<Farmer>()
                         .eq(Farmer::getUserId, userId)
@@ -127,6 +141,8 @@ public class FarmerServiceImpl extends ServiceImpl<FarmerMapper, Farmer> impleme
             farmer.setCreatedTime(LocalDateTime.now());
             farmer.setUpdatedTime(LocalDateTime.now());
             save(farmer);
+            
+            createShop(farmer.getId(), farmerAuthReq);
             return;
         }
 
@@ -138,14 +154,14 @@ public class FarmerServiceImpl extends ServiceImpl<FarmerMapper, Farmer> impleme
             case 1:
             case 0:
             case 3:
-                if (StringUtils.hasText(existingFarmer.getCertificationImage()) 
-                        && !existingFarmer.getCertificationImage().equals(farmerAuthReq.getCertificationImage())) {
-                    fileStorageService.deleteFile(existingFarmer.getCertificationImage());
-                }
+                deleteOldImages(existingFarmer, farmerAuthReq);
+                
                 BeanUtils.copyProperties(farmerAuthReq, existingFarmer, "id", "userId", "status", "createdTime");
                 existingFarmer.setStatus(Constants.FARMER_STATUS_AUDITING);
                 existingFarmer.setUpdatedTime(LocalDateTime.now());
                 updateById(existingFarmer);
+                
+                updateShop(existingFarmer.getId(), farmerAuthReq);
                 break;
             default:
                 Farmer farmer = new Farmer();
@@ -155,6 +171,58 @@ public class FarmerServiceImpl extends ServiceImpl<FarmerMapper, Farmer> impleme
                 farmer.setCreatedTime(LocalDateTime.now());
                 farmer.setUpdatedTime(LocalDateTime.now());
                 save(farmer);
+                
+                createShop(farmer.getId(), farmerAuthReq);
+        }
+    }
+    
+    private void deleteOldImages(Farmer existingFarmer, FarmerAuthReq farmerAuthReq) {
+        if (StringUtils.hasText(existingFarmer.getIdCardFront()) 
+                && !existingFarmer.getIdCardFront().equals(farmerAuthReq.getIdCardFront())) {
+            fileStorageService.deleteFile(existingFarmer.getIdCardFront());
+        }
+        if (StringUtils.hasText(existingFarmer.getIdCardBack()) 
+                && !existingFarmer.getIdCardBack().equals(farmerAuthReq.getIdCardBack())) {
+            fileStorageService.deleteFile(existingFarmer.getIdCardBack());
+        }
+        if (StringUtils.hasText(existingFarmer.getCertificationImage()) 
+                && !existingFarmer.getCertificationImage().equals(farmerAuthReq.getCertificationImage())) {
+            fileStorageService.deleteFile(existingFarmer.getCertificationImage());
+        }
+    }
+    
+    private void createShop(Integer farmerId, FarmerAuthReq farmerAuthReq) {
+        Shop shop = new Shop();
+        shop.setFarmerId(farmerId);
+        shop.setShopName(farmerAuthReq.getShopName());
+        shop.setDescription(farmerAuthReq.getShopIntro());
+        shop.setProvince(farmerAuthReq.getProvince());
+        shop.setCity(farmerAuthReq.getCity());
+        shop.setDistrict(farmerAuthReq.getDistrict());
+        shop.setDetailAddress(farmerAuthReq.getDetailAddress());
+        shop.setStatus(0);
+        shop.setCreatedTime(LocalDateTime.now());
+        shop.setUpdatedTime(LocalDateTime.now());
+        shopService.save(shop);
+    }
+    
+    private void updateShop(Integer farmerId, FarmerAuthReq farmerAuthReq) {
+        Shop existingShop = shopService.getOne(
+                new LambdaQueryWrapper<Shop>()
+                        .eq(Shop::getFarmerId, farmerId)
+        );
+        
+        if (existingShop != null) {
+            existingShop.setShopName(farmerAuthReq.getShopName());
+            existingShop.setDescription(farmerAuthReq.getShopIntro());
+            existingShop.setProvince(farmerAuthReq.getProvince());
+            existingShop.setCity(farmerAuthReq.getCity());
+            existingShop.setDistrict(farmerAuthReq.getDistrict());
+            existingShop.setDetailAddress(farmerAuthReq.getDetailAddress());
+            existingShop.setUpdatedTime(LocalDateTime.now());
+            shopService.updateById(existingShop);
+        } else {
+            createShop(farmerId, farmerAuthReq);
         }
     }
 

@@ -5,6 +5,7 @@ import com.easyfarm.common.Result;
 import com.easyfarm.entity.dto.FarmerAuthReq;
 import com.easyfarm.entity.dto.OrdersQueryReq;
 import com.easyfarm.entity.dto.ProductQueryReq;
+import com.easyfarm.entity.vo.FarmerApplyProgressVO;
 import com.easyfarm.entity.vo.FarmerProfileVO;
 import com.easyfarm.entity.vo.FarmerVo;
 import com.easyfarm.entity.vo.OrdersVO;
@@ -57,5 +58,12 @@ public class FarmerProfileController {
     public Result<IPage<ProductVO>> getMyProducts(@Valid ProductQueryReq productQueryReq) {
         IPage<ProductVO> products = farmerProfileService.getMyProducts(productQueryReq);
         return Result.success(products);
+    }
+
+    @GetMapping("/apply-progress")
+    @Operation(summary = "获取入驻申请进度", description = "获取当前用户的入驻申请进度和审核状态")
+    public Result<FarmerApplyProgressVO> getApplyProgress() {
+        FarmerApplyProgressVO progress = farmerProfileService.getApplyProgress();
+        return Result.success(progress);
     }
 }

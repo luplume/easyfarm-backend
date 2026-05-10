@@ -91,12 +91,21 @@ public class FileStorageServiceImpl implements IFileStorageService {
             return;
         }
 
+        if (fileUrl.startsWith("http://") || fileUrl.startsWith("https://") || fileUrl.startsWith("blob:")) {
+            log.warn("不支持删除远程URL文件: {}", fileUrl);
+            return;
+        }
+
         String relativePath = fileUrl;
         if (fileUrl.startsWith(properties.getAccessPath())) {
             relativePath = fileUrl.substring(properties.getAccessPath().length());
         }
 
-        Path filePath = rootLocation.resolve(relativePath.substring(1)).normalize();
+        if (relativePath.startsWith("/")) {
+            relativePath = relativePath.substring(1);
+        }
+
+        Path filePath = rootLocation.resolve(relativePath).normalize();
         
         if (!filePath.startsWith(rootLocation)) {
             log.warn("非法文件路径: {}", filePath);
