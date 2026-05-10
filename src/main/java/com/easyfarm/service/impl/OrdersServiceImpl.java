@@ -82,7 +82,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
         boolean hasFarmerRole = roleIds.contains(Constants.ROLE_FARMER_ID);
         boolean hasConsumerRole = roleIds.contains(Constants.ROLE_CONSUMER_ID);
 
-        if ("farmer".equals(queryReq.getQueryRole()) && hasFarmerRole) {
+        if (Constants.ROLE_FARMER_CODE.equals(queryReq.getCurrentRole()) && hasFarmerRole) {
             Integer farmerId = getFarmerIdByUserId(userId);
             if (farmerId != null) {
                 queryReq.setFarmerId(farmerId);
@@ -92,7 +92,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
             return;
         }
 
-        if ("consumer".equals(queryReq.getQueryRole()) && hasConsumerRole) {
+        if (Constants.ROLE_CONSUMER_CODE.equals(queryReq.getCurrentRole()) && hasConsumerRole) {
             Integer consumerId = getConsumerIdByUserId(userId);
             if (consumerId != null) {
                 queryReq.setConsumerId(consumerId);
