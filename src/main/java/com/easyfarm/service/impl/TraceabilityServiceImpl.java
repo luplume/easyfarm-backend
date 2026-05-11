@@ -84,7 +84,7 @@ public class TraceabilityServiceImpl extends ServiceImpl<TraceabilityMapper, Tra
             if (origin != null) {
                 TraceOriginVO originVO = new TraceOriginVO();
                 BeanUtils.copyProperties(origin, originVO);
-                originVO.setOriginImages(UrlUtils.getFullUrl(originVO.getOriginImages()));
+                originVO.setOriginImages(processOriginImages(originVO.getOriginImages()));
                 vo.setOrigin(originVO);
             }
 
@@ -112,7 +112,7 @@ public class TraceabilityServiceImpl extends ServiceImpl<TraceabilityMapper, Tra
         if (origin != null) {
             TraceOriginVO originVO = new TraceOriginVO();
             BeanUtils.copyProperties(origin, originVO);
-            originVO.setOriginImages(UrlUtils.getFullUrl(originVO.getOriginImages()));
+            originVO.setOriginImages(processOriginImages(originVO.getOriginImages()));
             vo.setOrigin(originVO);
         }
 
@@ -399,5 +399,38 @@ public class TraceabilityServiceImpl extends ServiceImpl<TraceabilityMapper, Tra
             }
         }
         return prefix + String.format("%04d", nextSeq);
+    }
+
+    private String processOriginImages(String originImages) {
+        if (!StringUtils.hasText(originImages)) {
+            return originImages;
+        }
+        
+        try {
+            String cleaned = originImages.trim();
+            if (cleaned.startsWith("[") && cleaned.endsWith("]")) {
+                cleaned = cleaned.substring(1, cleaned.length() - 1);
+            }
+            
+            if (cleaned.isEmpty()) {
+                return originImages;
+            }
+            
+            StringBuilder result = new StringBuilder("[");
+            String[] parts = cleaned.split(",");
+            for (int i = 0; i < parts.length; i++) {
+                String url = parts[i].trim().replace("\"", "");
+                if (StringUtils.hasText(url)) {
+                    if (i > 0) {
+                        result.append(",");
+                    }
+                    result.append("\"").append(UrlUtils.getFullUrl(url)).append("\"");
+                }
+            }
+            result.append("]");
+            return result.toString();
+        } catch (Exception e) {
+            return originImages;
+        }
     }
 }
