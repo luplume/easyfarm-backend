@@ -74,7 +74,7 @@
         LEFT JOIN consumer c ON o.consumer_id = c.id
         LEFT JOIN `user` u ON c.user_id = u.id
         LEFT JOIN address a ON o.address_id = a.id
-        <if test="queryReq.farmerId != null">
+        <if test="queryReq.farmerId != null or (queryReq.keyword != null and queryReq.keyword != '')">
             LEFT JOIN order_detail od ON o.id = od.order_id
             LEFT JOIN product p ON od.product_id = p.id
         </if>
@@ -84,6 +84,11 @@
             </if>
             <if test="queryReq.orderNo != null and queryReq.orderNo != ''">
                 AND o.order_no LIKE CONCAT('%', #{queryReq.orderNo}, '%')
+            </if>
+            <if test="queryReq.keyword != null and queryReq.keyword != ''">
+                AND (o.order_no LIKE CONCAT('%', #{queryReq.keyword}, '%')
+                     OR c.nickname LIKE CONCAT('%', #{queryReq.keyword}, '%')
+                     OR p.product_name LIKE CONCAT('%', #{queryReq.keyword}, '%'))
             </if>
             <if test="queryReq.consumerId != null">
                 AND o.consumer_id = #{queryReq.consumerId}

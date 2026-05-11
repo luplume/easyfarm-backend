@@ -32,4 +32,7 @@ public class OrdersQueryReq extends PageDto implements Serializable {
     @Schema(description = "当前角色（CONSUMER-消费者订单，FARMER-农户订单，ADMIN-管理员查询所有订单）")
     private String currentRole;
 
+    @Schema(description = "搜索关键词（支持订单号、商品名称、买家昵称模糊搜索）")
+    private String keyword;
+
 }
