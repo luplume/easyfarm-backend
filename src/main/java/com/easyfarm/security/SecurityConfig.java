@@ -66,6 +66,7 @@ public class SecurityConfig {
                             "/error",
                             "/favicon.ico"
                     ).permitAll()
+                    .requestMatchers("GET", "/api/products", "/api/products/**").permitAll()
                     .anyRequest().authenticated()
             );
 

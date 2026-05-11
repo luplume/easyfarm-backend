@@ -64,7 +64,7 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         }
 
         String currentRole = queryReq.getCurrentRole();
-        Integer userId = UserContext.getUserId();
+        Integer userId = UserContext.isAuthenticated() ? UserContext.getUserId() : null;
         
         if (Constants.ROLE_ADMIN_CODE.equals(currentRole)) {
             if (userId == null) {
