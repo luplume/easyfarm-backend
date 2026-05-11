@@ -65,6 +65,9 @@ public class FarmerProfileVO implements Serializable {
     @Schema(description = "店铺Logo")
     private String shopLogo;
 
+    @Schema(description = "店铺简介")
+    private String shopIntro;
+
     @Schema(description = "店铺状态：0-休息中，1-营业中")
     private Integer shopStatus;
 

@@ -23,9 +23,10 @@ import com.easyfarm.security.UserContext;
 import com.easyfarm.service.IFarmerProfileService;
 import com.easyfarm.service.IFarmerService;
 import com.easyfarm.service.IProductService;
+import com.easyfarm.service.IUserService;
+import org.springframework.util.StringUtils;
 import com.easyfarm.service.IShopService;
 import com.easyfarm.service.IOrdersService;
-import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -62,6 +63,9 @@ public class FarmerProfileServiceImpl implements IFarmerProfileService {
 
     @Autowired
     private ProductMapper productMapper;
+
+    @Autowired
+    private IUserService userService;
 
     @Override
     public FarmerProfileVO getProfile() {
@@ -108,7 +112,20 @@ public class FarmerProfileServiceImpl implements IFarmerProfileService {
                 profile.setShopId(shop.getId());
                 profile.setShopName(shop.getShopName());
                 profile.setShopLogo(shop.getAvatar());
+                profile.setShopIntro(shop.getDescription());
                 profile.setShopStatus(shop.getStatus());
+                if (StringUtils.hasText(shop.getProvince())) {
+                    profile.setProvince(shop.getProvince());
+                }
+                if (StringUtils.hasText(shop.getCity())) {
+                    profile.setCity(shop.getCity());
+                }
+                if (StringUtils.hasText(shop.getDistrict())) {
+                    profile.setDistrict(shop.getDistrict());
+                }
+                if (StringUtils.hasText(shop.getDetailAddress())) {
+                    profile.setDetailAddress(shop.getDetailAddress());
+                }
             }
 
             YearMonth currentMonth = YearMonth.now();
