@@ -15,6 +15,7 @@ import com.easyfarm.entity.vo.OrderStatsVO;
 import com.easyfarm.entity.vo.OrdersVO;
 import com.easyfarm.mapper.OrderDetailMapper;
 import com.easyfarm.mapper.OrdersMapper;
+import com.easyfarm.mapper.ProductDataMapper;
 import com.easyfarm.mapper.ProductMapper;
 import com.easyfarm.service.ICartService;
 import com.easyfarm.service.IConsumerService;
@@ -52,6 +53,9 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
 
     @Autowired
     private ICartService cartService;
+    
+    @Autowired
+    private ProductDataMapper productDataMapper;
 
     @Override
     public IPage<OrdersVO> getOrdersPage(OrdersQueryReq queryReq) {
@@ -387,6 +391,14 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
         order.setReceiveTime(LocalDateTime.now());
         order.setUpdatedTime(LocalDateTime.now());
         this.updateById(order);
+
+        List<OrderDetail> orderDetails = orderDetailMapper.selectList(
+            new LambdaQueryWrapper<OrderDetail>()
+                .eq(OrderDetail::getOrderId, id)
+        );
+        for (OrderDetail detail : orderDetails) {
+            productDataMapper.incrementSalesVolume(detail.getProductId(), detail.getQuantity());
+        }
     }
 
     @Override

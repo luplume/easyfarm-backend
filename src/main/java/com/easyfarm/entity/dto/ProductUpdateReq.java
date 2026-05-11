@@ -44,6 +44,10 @@ public class ProductUpdateReq implements Serializable {
     @Size(max = 2000, message = "商品描述长度不能超过2000个字符")
     private String description;
 
+    @Schema(description = "单位（如：斤、kg、个等）")
+    @Size(max = 10, message = "单位长度不能超过10个字符")
+    private String unit;
+
     @Schema(description = "关联分类表ID")
     private Integer categoryId;
 

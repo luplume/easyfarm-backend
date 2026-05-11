@@ -38,6 +38,9 @@ public class ProductVO implements Serializable {
     @Schema(description = "商品描述")
     private String description;
 
+    @Schema(description = "单位（如：斤、kg、个等）")
+    private String unit;
+
     @Schema(description = "关联农户表ID")
     private Integer farmerId;
 
@@ -75,4 +78,7 @@ public class ProductVO implements Serializable {
     @Schema(description = "更新时间")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime updatedTime;
+
+    @Schema(description = "销量")
+    private Integer salesCount;
 }

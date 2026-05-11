@@ -48,4 +48,8 @@ public class ProductCreateReq implements Serializable {
     @Schema(description = "关联分类表ID")
     @NotNull(message = "分类ID不能为空")
     private Integer categoryId;
+
+    @Schema(description = "单位（如：斤、kg、个等）")
+    @Size(max = 20, message = "单位长度不能超过20个字符")
+    private String unit;
 }

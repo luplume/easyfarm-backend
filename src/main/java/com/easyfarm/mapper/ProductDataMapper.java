@@ -14,4 +14,6 @@ public interface ProductDataMapper extends BaseMapper<ProductData> {
     IPage<ProductDataVo> selectProductDataByPage(IPage<ProductDataVo> page, @Param("queryReq") ProductDataQueryReq queryReq);
 
     ProductDataVo selectProductDataById(Integer id);
+
+    void incrementSalesVolume(@Param("productId") Integer productId, @Param("quantity") Integer quantity);
 }

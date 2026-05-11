@@ -35,4 +35,11 @@
         LEFT JOIN product p ON pd.product_id = p.id
         WHERE pd.id = #{id}
     </select>
+
+    <update id="incrementSalesVolume">
+        INSERT INTO product_data (product_id, stat_date, sales_volume, page_views)
+        VALUES (#{productId}, CURDATE(), #{quantity}, 0)
+        ON DUPLICATE KEY UPDATE
+            sales_volume = sales_volume + #{quantity}
+    </update>
 </mapper>
