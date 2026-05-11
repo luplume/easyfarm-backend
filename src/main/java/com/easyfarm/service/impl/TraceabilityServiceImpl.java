@@ -17,6 +17,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easyfarm.utils.UrlUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -44,6 +45,10 @@ public class TraceabilityServiceImpl extends ServiceImpl<TraceabilityMapper, Tra
 
     @Autowired
     private IUserRoleService userRoleService;
+
+    @Autowired
+    @Lazy
+    private IQRCodeService qrCodeService;
 
     @Override
     public IPage<TraceabilityVO> getTraceabilityPage(TraceabilityQueryReq queryReq) {
@@ -134,6 +139,10 @@ public class TraceabilityServiceImpl extends ServiceImpl<TraceabilityMapper, Tra
 
         if (traceability == null) {
             throw new BusinessException(201, "溯源码不存在");
+        }
+
+        if (!traceability.getStatus().equals(Constants.TRACE_STATUS_PUBLISHED)) {
+            throw new BusinessException(201, "该溯源信息尚未发布，无法查询");
         }
 
         return getTraceabilityById(traceability.getId());
@@ -305,6 +314,13 @@ public class TraceabilityServiceImpl extends ServiceImpl<TraceabilityMapper, Tra
 
         if (auditReq.getAuditStatus().equals(Constants.TRACE_AUDIT_STATUS_APPROVED)) {
             traceability.setStatus(Constants.TRACE_STATUS_PUBLISHED);
+            
+            try {
+                String qrCodeUrl = qrCodeService.generateTraceQRCode(traceability.getId());
+                traceability.setQrCodeUrl(qrCodeUrl);
+            } catch (Exception e) {
+                throw new BusinessException(201, "审核通过但生成二维码失败: " + e.getMessage());
+            }
         }
 
         updateById(traceability);

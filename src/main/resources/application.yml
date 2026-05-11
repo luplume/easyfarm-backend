@@ -2,7 +2,9 @@
 server:
   port: 8080
   # 服务器基础URL，用于拼接图片等静态资源地址
-  base-url: http://localhost:8080
+  base-url: http://172.20.10.6:8080
+  # 前端应用URL，用于生成溯源二维码跳转地址
+  app-url: http://172.20.10.6:5173
 #  servlet:
 #    # API统一前缀配置
 #    context-path: /api
@@ -52,7 +54,7 @@ spring:
     # JWT签名密钥
     secret: easyfarm-secret-key-20260212-secure-hmac-sha256-key
     # token过期时间（毫秒）
-    expiration: 8640000
+    expiration: 86400000
     # token签发者标识
     issuer: easyfarm
     # Header配置
@@ -63,7 +65,7 @@ spring:
     # 刷新token配置
     refresh:
       # 刷新token过期时间（毫秒）
-      expiration: 86400000
+      expiration: 864000000
 
   # 安全配置
   security:

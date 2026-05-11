@@ -67,6 +67,7 @@ public class SecurityConfig {
                             "/favicon.ico"
                     ).permitAll()
                     .requestMatchers("GET", "/api/products", "/api/products/**").permitAll()
+                    .requestMatchers("GET", "/api/traces/scan/**").permitAll()
                     .anyRequest().authenticated()
             );
 
