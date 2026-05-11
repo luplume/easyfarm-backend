@@ -8,6 +8,8 @@ public interface IFileStorageService {
 
     String uploadFile(MultipartFile file);
 
+    String uploadFile(byte[] bytes, String fileName, String directory);
+
     void deleteFile(String fileUrl);
 
     String getFileExtension(String filename);

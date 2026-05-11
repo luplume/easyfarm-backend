@@ -86,6 +86,43 @@ public class FileStorageServiceImpl implements IFileStorageService {
     }
 
     @Override
+    public String uploadFile(byte[] bytes, String fileName, String directory) {
+        if (bytes == null || bytes.length == 0) {
+            throw new BusinessException("上传文件内容不能为空");
+        }
+
+        if (bytes.length > properties.getMaxSize()) {
+            throw new BusinessException("文件大小超过限制，最大允许: " + (properties.getMaxSize() / 1024 / 1024) + "MB");
+        }
+
+        String extension = getFileExtension(fileName);
+        if (!isAllowedExtension(extension)) {
+            throw new BusinessException("不支持的文件类型: " + extension);
+        }
+
+        String newFilename = generateFileName(fileName);
+        String datePath = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy/MM/dd"));
+        
+        Path targetDir = rootLocation.resolve(directory).resolve(datePath);
+        try {
+            Files.createDirectories(targetDir);
+        } catch (IOException e) {
+            throw new RuntimeException("创建目录失败: " + targetDir, e);
+        }
+
+        Path targetPath = targetDir.resolve(newFilename);
+        try {
+            Files.write(targetPath, bytes);
+            log.info("文件上传成功: {}", targetPath);
+        } catch (IOException e) {
+            throw new RuntimeException("文件保存失败: " + newFilename, e);
+        }
+
+        String relativePath = properties.getAccessPath() + "/" + directory + "/" + datePath + "/" + newFilename;
+        return relativePath;
+    }
+
+    @Override
     public void deleteFile(String fileUrl) {
         if (fileUrl == null || fileUrl.isEmpty()) {
             return;
