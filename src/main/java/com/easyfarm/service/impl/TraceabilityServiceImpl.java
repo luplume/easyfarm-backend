@@ -157,6 +157,13 @@ public class TraceabilityServiceImpl extends ServiceImpl<TraceabilityMapper, Tra
             throw new BusinessException(201, "您无权为此商品创建溯源信息");
         }
 
+        LambdaQueryWrapper<Traceability> existWrapper = new LambdaQueryWrapper<>();
+        existWrapper.eq(Traceability::getProductId, createReq.getProductId());
+        long count = count(existWrapper);
+        if (count > 0) {
+            throw new BusinessException(201, "该商品已录入溯源信息");
+        }
+
         Traceability traceability = new Traceability();
         BeanUtils.copyProperties(createReq, traceability);
 
