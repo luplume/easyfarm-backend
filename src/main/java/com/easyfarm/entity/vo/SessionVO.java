@@ -35,6 +35,9 @@ public class SessionVO {
     @Schema(description = "未读消息数")
     private Integer unreadCount;
 
+    @Schema(description = "待处理订单数(待发货)")
+    private Integer pendingOrderCount;
+
     @Schema(description = "创建时间")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime createdTime;

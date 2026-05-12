@@ -24,4 +24,6 @@ public interface ISessionService extends IService<Session> {
     Integer getUnreadCount(String currentIdentityType);
 
     void deleteSession(Long sessionId, String currentIdentityType);
+
+    void recallMessage(Long messageId, String currentIdentityType);
 }

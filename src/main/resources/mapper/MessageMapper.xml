@@ -37,7 +37,7 @@
             m.created_time
         FROM message m
         WHERE m.session_id = #{sessionId}
-          AND m.status = 1
+          AND m.status IN (0, 1)
         ORDER BY m.created_time ASC
     </select>
 

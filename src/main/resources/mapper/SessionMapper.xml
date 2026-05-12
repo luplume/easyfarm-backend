@@ -11,6 +11,7 @@
         <result column="last_message" property="lastMessage"/>
         <result column="last_message_time" property="lastMessageTime"/>
         <result column="unread_count" property="unreadCount"/>
+        <result column="pending_order_count" property="pendingOrderCount"/>
         <result column="created_time" property="createdTime"/>
     </resultMap>
 
@@ -34,7 +35,20 @@
             END AS unread_count,
             s.last_message,
             s.last_message_time,
-            s.created_time
+            s.created_time,
+            (SELECT COUNT(DISTINCT o3.id) FROM `order` o3
+             INNER JOIN order_detail od3 ON o3.id = od3.order_id
+             INNER JOIN product p4 ON od3.product_id = p4.id
+             WHERE o3.consumer_id = CASE 
+                 WHEN s.first_participant_type = 'CONSUMER' THEN s.first_participant_id
+                 WHEN s.second_participant_type = 'CONSUMER' THEN s.second_participant_id
+                 ELSE NULL END
+             AND p4.farmer_id = CASE 
+                 WHEN s.first_participant_type = 'FARMER' THEN s.first_participant_id
+                 WHEN s.second_participant_type = 'FARMER' THEN s.second_participant_id
+                 ELSE NULL END
+             AND o3.status IN (0, 1)
+            ) AS pending_order_count
         FROM session s
         WHERE (s.first_participant_id = #{identityId} AND s.first_participant_type = #{identityType})
            OR (s.second_participant_id = #{identityId} AND s.second_participant_type = #{identityType})

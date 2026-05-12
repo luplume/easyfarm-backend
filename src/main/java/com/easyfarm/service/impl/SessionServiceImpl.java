@@ -262,6 +262,43 @@ public class SessionServiceImpl extends ServiceImpl<SessionMapper, Session> impl
         removeById(sessionId);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void recallMessage(Long messageId, String currentIdentityType) {
+        Integer userId = UserContext.getUserId();
+        final String identityType = (currentIdentityType != null && !currentIdentityType.isEmpty())
+            ? currentIdentityType : determineCurrentIdentityType(userId);
+        Integer identityId = getIdentityIdByUserIdAndType(userId, identityType);
+
+        if (identityId == null) {
+            throw new BusinessException(201, "当前身份不存在");
+        }
+
+        Message message = messageMapper.selectById(messageId);
+        if (message == null) {
+            throw new BusinessException(201, "消息不存在");
+        }
+
+        if (!message.getSenderId().equals(identityId) || !message.getSenderType().equals(identityType)) {
+            throw new BusinessException(201, "只能撤回自己发送的消息");
+        }
+
+        if (message.getStatus() != null && message.getStatus().equals(Constants.MSG_STATUS_RECALLED)) {
+            throw new BusinessException(201, "消息已撤回");
+        }
+
+        LocalDateTime createdTime = message.getCreatedTime();
+        if (createdTime != null && createdTime.plusMinutes(2).isBefore(LocalDateTime.now())) {
+            throw new BusinessException(201, "只能撤回2分钟内的消息");
+        }
+
+        LambdaUpdateWrapper<Message> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(Message::getId, messageId)
+                .set(Message::getStatus, Constants.MSG_STATUS_RECALLED)
+                .set(Message::getContent, "消息已撤回");
+        messageMapper.update(null, updateWrapper);
+    }
+
     private String determineCurrentIdentityType(Integer userId) {
         List<Integer> roleIds = getUserRoleIds(userId);
         

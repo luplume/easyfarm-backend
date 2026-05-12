@@ -82,4 +82,13 @@ public class SessionController {
         sessionService.deleteSession(sessionId, currentIdentityType);
         return Result.success();
     }
+
+    @PutMapping("/messages/{messageId}/recall")
+    @Operation(summary = "撤回消息", description = "撤回指定消息，仅支持撤回2分钟内自己发送的消息")
+    public Result<Void> recallMessage(
+            @Parameter(description = "消息ID") @PathVariable Long messageId,
+            @Parameter(description = "当前身份类型: CONSUMER/FARMER/ADMIN") @RequestParam(required = false) String currentIdentityType) {
+        sessionService.recallMessage(messageId, currentIdentityType);
+        return Result.success();
+    }
 }
