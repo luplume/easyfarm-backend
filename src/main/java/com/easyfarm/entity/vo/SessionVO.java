@@ -28,6 +28,9 @@ public class SessionVO {
     @Schema(description = "最后一条消息")
     private String lastMessage;
 
+    @Schema(description = "最后一条消息类型: 1-文本, 2-图片, 3-商品, 4-订单")
+    private Integer lastMessageType;
+
     @Schema(description = "最后消息时间")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime lastMessageTime;

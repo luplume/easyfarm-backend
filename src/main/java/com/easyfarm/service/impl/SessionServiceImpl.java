@@ -155,7 +155,7 @@ public class SessionServiceImpl extends ServiceImpl<SessionMapper, Session> impl
         message.setCreatedTime(LocalDateTime.now());
         messageMapper.insert(message);
         
-        updateSessionLastMessage(session, req.getContent(), senderId, finalSenderType);
+        updateSessionLastMessage(session, req.getContent(), req.getMsgType() != null ? req.getMsgType() : 1, senderId, finalSenderType);
         
         return message.getId();
     }
@@ -432,9 +432,10 @@ public class SessionServiceImpl extends ServiceImpl<SessionMapper, Session> impl
         return session;
     }
 
-    private void updateSessionLastMessage(Session session, String content, 
+    private void updateSessionLastMessage(Session session, String content, Integer msgType,
                                           Integer senderId, String senderType) {
         session.setLastMessage(content);
+        session.setLastMessageType(msgType);
         session.setLastMessageTime(LocalDateTime.now());
         session.setUpdatedTime(LocalDateTime.now());
         

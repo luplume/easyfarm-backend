@@ -9,6 +9,7 @@
         <result column="target_name" property="targetName"/>
         <result column="target_avatar" property="targetAvatar"/>
         <result column="last_message" property="lastMessage"/>
+        <result column="last_message_type" property="lastMessageType"/>
         <result column="last_message_time" property="lastMessageTime"/>
         <result column="unread_count" property="unreadCount"/>
         <result column="pending_order_count" property="pendingOrderCount"/>
@@ -34,6 +35,7 @@
                 ELSE s.second_participant_unread 
             END AS unread_count,
             s.last_message,
+            s.last_message_type,
             s.last_message_time,
             s.created_time,
             (SELECT COUNT(DISTINCT o3.id) FROM `order` o3
@@ -74,6 +76,7 @@
                 ELSE s.second_participant_unread 
             END AS unread_count,
             s.last_message,
+            s.last_message_type,
             s.last_message_time,
             s.created_time
         FROM session s
