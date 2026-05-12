@@ -55,4 +55,14 @@ public class Constants {
     public static final Integer TRACE_AUDIT_STATUS_APPROVED = 1; // 已通过
     public static final Integer TRACE_AUDIT_STATUS_REJECTED = 2; // 未通过
 
+    /** 消息类型常量 */
+    public static final Integer MSG_TYPE_TEXT = 1; // 文本消息
+    public static final Integer MSG_TYPE_IMAGE = 2; // 图片消息
+    public static final Integer MSG_TYPE_ORDER = 3; // 订单卡片
+    public static final Integer MSG_TYPE_PRODUCT = 4; // 商品卡片
+
+    /** 消息状态常量 */
+    public static final Integer MSG_STATUS_RECALLED = 0; // 已撤回
+    public static final Integer MSG_STATUS_NORMAL = 1; // 正常
+
 }
