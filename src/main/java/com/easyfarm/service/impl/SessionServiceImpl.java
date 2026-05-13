@@ -21,14 +21,20 @@ import com.easyfarm.service.IFarmerService;
 import com.easyfarm.service.ISessionService;
 import com.easyfarm.service.IShopService;
 import com.easyfarm.service.IUserRoleService;
+import com.easyfarm.websocket.WsMessage;
+import com.easyfarm.websocket.WebSocketSessionManager;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 public class SessionServiceImpl extends ServiceImpl<SessionMapper, Session> implements ISessionService {
 
@@ -49,6 +55,9 @@ public class SessionServiceImpl extends ServiceImpl<SessionMapper, Session> impl
 
     @Autowired
     private IShopService shopService;
+
+    @Autowired
+    private WebSocketSessionManager webSocketSessionManager;
 
     @Override
     public IPage<SessionVO> getSessionPage(SessionQueryReq queryReq) {
@@ -156,7 +165,9 @@ public class SessionServiceImpl extends ServiceImpl<SessionMapper, Session> impl
         messageMapper.insert(message);
         
         updateSessionLastMessage(session, req.getContent(), req.getMsgType() != null ? req.getMsgType() : 1, senderId, finalSenderType);
-        
+
+        pushNewMessage(message, userId);
+
         return message.getId();
     }
 
@@ -297,6 +308,8 @@ public class SessionServiceImpl extends ServiceImpl<SessionMapper, Session> impl
                 .set(Message::getStatus, Constants.MSG_STATUS_RECALLED)
                 .set(Message::getContent, "消息已撤回");
         messageMapper.update(null, updateWrapper);
+
+        pushRecallMessage(message, userId);
     }
 
     private String determineCurrentIdentityType(Integer userId) {
@@ -456,5 +469,64 @@ public class SessionServiceImpl extends ServiceImpl<SessionMapper, Session> impl
                 session.getFirstParticipantType().equals(identityType)) ||
                (session.getSecondParticipantId().equals(identityId) && 
                 session.getSecondParticipantType().equals(identityType));
+    }
+
+    private void pushNewMessage(Message message, Integer senderUserId) {
+        try {
+            Map<String, Object> msgData = new HashMap<>();
+            msgData.put("id", message.getId());
+            msgData.put("sessionId", message.getSessionId());
+            msgData.put("senderId", message.getSenderId());
+            msgData.put("senderType", message.getSenderType());
+            msgData.put("senderName", message.getSenderName());
+            msgData.put("senderAvatar", message.getSenderAvatar());
+            msgData.put("receiverId", message.getReceiverId());
+            msgData.put("receiverType", message.getReceiverType());
+            msgData.put("content", message.getContent());
+            msgData.put("msgType", message.getMsgType());
+            msgData.put("extraData", message.getExtraData());
+            msgData.put("status", message.getStatus());
+            msgData.put("createdTime", message.getCreatedTime());
+
+            WsMessage<Map<String, Object>> wsMessage = WsMessage.of(WsMessage.TYPE_NEW_MESSAGE, msgData);
+
+            Integer receiverUserId = webSocketSessionManager.getUserIdByIdentity(
+                    message.getReceiverId(), message.getReceiverType());
+
+            if (receiverUserId != null) {
+                webSocketSessionManager.sendMessageToUser(receiverUserId, wsMessage);
+            }
+
+            if (!senderUserId.equals(receiverUserId)) {
+                webSocketSessionManager.sendMessageToUser(senderUserId, wsMessage);
+            }
+        } catch (Exception e) {
+            log.error("WebSocket推送新消息失败: {}", e.getMessage());
+        }
+    }
+
+    private void pushRecallMessage(Message message, Integer senderUserId) {
+        try {
+            Map<String, Object> recallData = new HashMap<>();
+            recallData.put("messageId", message.getId());
+            recallData.put("sessionId", message.getSessionId());
+            recallData.put("senderId", message.getSenderId());
+            recallData.put("senderType", message.getSenderType());
+
+            WsMessage<Map<String, Object>> wsMessage = WsMessage.of(WsMessage.TYPE_RECALL, recallData);
+
+            Integer receiverUserId = webSocketSessionManager.getUserIdByIdentity(
+                    message.getReceiverId(), message.getReceiverType());
+
+            if (receiverUserId != null) {
+                webSocketSessionManager.sendMessageToUser(receiverUserId, wsMessage);
+            }
+
+            if (!senderUserId.equals(receiverUserId)) {
+                webSocketSessionManager.sendMessageToUser(senderUserId, wsMessage);
+            }
+        } catch (Exception e) {
+            log.error("WebSocket推送撤回消息失败: {}", e.getMessage());
+        }
     }
 }

@@ -57,6 +57,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                     .requestMatchers(
                             "/api/auth/**",
+                            "/ws/**",
                             "/uploads/**",
                             "/swagger-ui/**",
                             "/v3/api-docs/**",
