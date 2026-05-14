@@ -21,6 +21,7 @@ import com.easyfarm.service.IFarmerService;
 import com.easyfarm.service.ISessionService;
 import com.easyfarm.service.IShopService;
 import com.easyfarm.service.IUserRoleService;
+import com.easyfarm.service.IAiService;
 import com.easyfarm.websocket.WsMessage;
 import com.easyfarm.websocket.WebSocketSessionManager;
 import lombok.extern.slf4j.Slf4j;
@@ -58,6 +59,9 @@ public class SessionServiceImpl extends ServiceImpl<SessionMapper, Session> impl
 
     @Autowired
     private WebSocketSessionManager webSocketSessionManager;
+
+    @Autowired
+    private IAiService aiService;
 
     @Override
     public IPage<SessionVO> getSessionPage(SessionQueryReq queryReq) {
@@ -167,6 +171,8 @@ public class SessionServiceImpl extends ServiceImpl<SessionMapper, Session> impl
         updateSessionLastMessage(session, req.getContent(), req.getMsgType() != null ? req.getMsgType() : 1, senderId, finalSenderType);
 
         pushNewMessage(message, userId);
+
+        triggerFarmerAiAssistant(message, session, finalSenderType, req.getReceiverType(), req.getReceiverId());
 
         return message.getId();
     }
@@ -363,6 +369,8 @@ public class SessionServiceImpl extends ServiceImpl<SessionMapper, Session> impl
             case "FARMER":
                 Farmer farmer = farmerService.getById(identityId);
                 return farmer != null ? farmer.getRealName() : "农户";
+            case Constants.IDENTITY_TYPE_AI:
+                return Constants.AI_SYSTEM_NAME;
             default:
                 return "用户";
         }
@@ -389,6 +397,8 @@ public class SessionServiceImpl extends ServiceImpl<SessionMapper, Session> impl
                     );
                     return user != null ? user.getAvatar() : null;
                 }
+                return null;
+            case Constants.IDENTITY_TYPE_AI:
                 return null;
             default:
                 return null;
@@ -528,5 +538,172 @@ public class SessionServiceImpl extends ServiceImpl<SessionMapper, Session> impl
         } catch (Exception e) {
             log.error("WebSocket推送撤回消息失败: {}", e.getMessage());
         }
+    }
+
+    private void triggerFarmerAiAssistant(Message message, Session session,
+                                           String senderType, String receiverType, Integer receiverId) {
+        log.info("触发AI助手检查: senderType={}, receiverType={}, receiverId={}", senderType, receiverType, receiverId);
+
+        if (Constants.IDENTITY_TYPE_AI.equals(receiverType)) {
+            Integer userId = UserContext.getUserId();
+            log.info("触发平台AI客服: sessionId={}, userId={}", session.getId(), userId);
+            aiService.asyncGenerateAndPushPlatformReply(session.getId(), message.getContent(), userId);
+            return;
+        }
+
+        if (!"FARMER".equals(receiverType)) {
+            log.debug("非FARMER接收方，跳过AI助手: receiverType={}", receiverType);
+            return;
+        }
+        if ("FARMER".equals(senderType)) {
+            return;
+        }
+
+        try {
+            Integer consumerUserId = webSocketSessionManager.getUserIdByIdentity(
+                    session.getFirstParticipantType().equals("CONSUMER") ? session.getFirstParticipantId() : session.getSecondParticipantId(),
+                    "CONSUMER");
+
+            log.info("触发农户AI自动回复: sessionId={}, farmerId={}", session.getId(), receiverId);
+            aiService.asyncGenerateAndPushFarmerReply(session.getId(), receiverId, consumerUserId);
+        } catch (Exception e) {
+            log.error("触发农户AI自动回复失败: sessionId={}, error={}", session.getId(), e.getMessage());
+        }
+    }
+
+    @Override
+    public SessionVO getOrCreateAiServiceSession(String currentIdentityType) {
+        Integer userId = UserContext.getUserId();
+        final String identityType = (currentIdentityType != null && !currentIdentityType.isEmpty())
+                ? currentIdentityType : determineCurrentIdentityType(userId);
+        Integer identityId = getIdentityIdByUserIdAndType(userId, identityType);
+
+        if (identityId == null) {
+            throw new BusinessException(201, "当前身份不存在");
+        }
+
+        Session session = findOrCreateSession(identityId, identityType,
+                Constants.AI_SYSTEM_ID, Constants.IDENTITY_TYPE_AI);
+
+        SessionVO vo = new SessionVO();
+        vo.setId(session.getId());
+        vo.setTargetId(Constants.AI_SYSTEM_ID);
+        vo.setTargetType(Constants.IDENTITY_TYPE_AI);
+        vo.setTargetName(Constants.AI_SYSTEM_NAME);
+        vo.setTargetAvatar("");
+        vo.setLastMessage(session.getLastMessage());
+        vo.setLastMessageType(session.getLastMessageType());
+        vo.setLastMessageTime(session.getLastMessageTime());
+        vo.setUnreadCount(0);
+        vo.setCreatedTime(session.getCreatedTime());
+        return vo;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long sendAiServiceMessage(String content, Long sessionId, String currentIdentityType) {
+        Integer userId = UserContext.getUserId();
+        final String identityType = (currentIdentityType != null && !currentIdentityType.isEmpty())
+                ? currentIdentityType : determineCurrentIdentityType(userId);
+        Integer senderId = getIdentityIdByUserIdAndType(userId, identityType);
+
+        if (senderId == null) {
+            throw new BusinessException(201, "当前身份不存在");
+        }
+
+        Session session;
+        if (sessionId != null) {
+            session = getById(sessionId);
+        } else {
+            session = findOrCreateSession(senderId, identityType,
+                    Constants.AI_SYSTEM_ID, Constants.IDENTITY_TYPE_AI);
+        }
+
+        if (session == null) {
+            throw new BusinessException(201, "会话不存在");
+        }
+
+        String senderName = getIdentityName(senderId, identityType);
+        String senderAvatar = getIdentityAvatar(senderId, identityType);
+
+        Message message = new Message();
+        message.setSessionId(session.getId());
+        message.setSenderId(senderId);
+        message.setSenderType(identityType);
+        message.setSenderName(senderName);
+        message.setSenderAvatar(senderAvatar);
+        message.setReceiverId(Constants.AI_SYSTEM_ID);
+        message.setReceiverType(Constants.IDENTITY_TYPE_AI);
+        message.setContent(content);
+        message.setMsgType(Constants.MSG_TYPE_TEXT);
+        message.setStatus(Constants.MSG_STATUS_NORMAL);
+        message.setCreatedTime(LocalDateTime.now());
+        messageMapper.insert(message);
+
+        updateSessionLastMessage(session, content, Constants.MSG_TYPE_TEXT, senderId, identityType);
+
+        pushNewMessage(message, userId);
+
+        aiService.asyncGenerateAndPushPlatformReply(session.getId(), content, userId);
+
+        return message.getId();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void transferToHuman(Long sessionId, String currentIdentityType) throws BusinessException {
+        Integer userId = UserContext.getUserId();
+        final String identityType = (currentIdentityType != null && !currentIdentityType.isEmpty())
+                ? currentIdentityType : determineCurrentIdentityType(userId);
+        Integer identityId = getIdentityIdByUserIdAndType(userId, identityType);
+
+        if (identityId == null) {
+            throw new BusinessException(201, "当前身份不存在");
+        }
+
+        Session session = getById(sessionId);
+        if (session == null) {
+            throw new BusinessException(201, "会话不存在");
+        }
+
+        if (!isParticipant(session, identityId, identityType)) {
+            throw new BusinessException(201, "无权操作此会话");
+        }
+
+        String senderName = getIdentityName(identityId, identityType);
+
+        Integer receiverId;
+        String receiverType;
+        if (session.getFirstParticipantId().equals(identityId) && session.getFirstParticipantType().equals(identityType)) {
+            receiverId = session.getSecondParticipantId();
+            receiverType = session.getSecondParticipantType();
+        } else {
+            receiverId = session.getFirstParticipantId();
+            receiverType = session.getFirstParticipantType();
+        }
+
+        String transferContent = "消费者请求转接人工客服，请尽快处理";
+        if ("FARMER".equals(identityType)) {
+            transferContent = "农户请求转接人工客服，请尽快处理";
+        }
+
+        Message message = new Message();
+        message.setSessionId(session.getId());
+        message.setSenderId(identityId);
+        message.setSenderType(identityType);
+        message.setSenderName(senderName);
+        message.setSenderAvatar(getIdentityAvatar(identityId, identityType));
+        message.setReceiverId(receiverId);
+        message.setReceiverType(receiverType);
+        message.setContent(transferContent);
+        message.setMsgType(Constants.MSG_TYPE_TRANSFER);
+        message.setExtraData("{\"transfer\":true}");
+        message.setStatus(1);
+        message.setCreatedTime(LocalDateTime.now());
+        messageMapper.insert(message);
+
+        updateSessionLastMessage(session, transferContent, Constants.MSG_TYPE_TRANSFER, identityId, identityType);
+
+        pushNewMessage(message, userId);
     }
 }

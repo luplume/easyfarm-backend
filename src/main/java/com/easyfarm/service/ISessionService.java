@@ -26,4 +26,10 @@ public interface ISessionService extends IService<Session> {
     void deleteSession(Long sessionId, String currentIdentityType);
 
     void recallMessage(Long messageId, String currentIdentityType);
+
+    SessionVO getOrCreateAiServiceSession(String currentIdentityType);
+
+    Long sendAiServiceMessage(String content, Long sessionId, String currentIdentityType);
+
+    void transferToHuman(Long sessionId, String currentIdentityType) throws BusinessException;
 }

@@ -60,9 +60,19 @@ public class Constants {
     public static final Integer MSG_TYPE_IMAGE = 2; // 图片消息
     public static final Integer MSG_TYPE_ORDER = 3; // 订单卡片
     public static final Integer MSG_TYPE_PRODUCT = 4; // 商品卡片
+    public static final Integer MSG_TYPE_AI = 5; // AI消息
+    public static final Integer MSG_TYPE_TRANSFER = 6; // 转人工请求
 
     /** 消息状态常量 */
     public static final Integer MSG_STATUS_RECALLED = 0; // 已撤回
     public static final Integer MSG_STATUS_NORMAL = 1; // 正常
+
+    /** AI客服相关常量 */
+    public static final String IDENTITY_TYPE_AI = "AI_SYSTEM";
+    public static final Integer AI_SYSTEM_ID = 0;
+    public static final String AI_SYSTEM_NAME = "AI客服";
+    public static final String AI_SYSTEM_AVATAR = "/static/service.png";
+    public static final String AI_MODEL_FARMER_ASSISTANT = "farmer_assistant";
+    public static final String AI_MODEL_PLATFORM_SERVICE = "platform_service";
 
 }

@@ -1,6 +1,7 @@
 package com.easyfarm.websocket;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.easyfarm.common.Constants;
 import com.easyfarm.entity.Consumer;
 import com.easyfarm.entity.Farmer;
 import com.easyfarm.service.IConsumerService;
@@ -82,6 +83,9 @@ public class WebSocketSessionManager {
     }
 
     public Integer getUserIdByIdentity(Integer identityId, String identityType) {
+        if (Constants.IDENTITY_TYPE_AI.equals(identityType)) {
+            return null;
+        }
         switch (identityType) {
             case "CONSUMER":
                 LambdaQueryWrapper<Consumer> consumerWrapper = new LambdaQueryWrapper<>();

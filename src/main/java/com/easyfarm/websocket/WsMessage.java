@@ -36,4 +36,6 @@ public class WsMessage<T> {
     public static final String TYPE_READ = "READ";
     public static final String TYPE_PONG = "PONG";
     public static final String TYPE_PING = "PING";
+    public static final String TYPE_AI_SUGGESTION = "AI_SUGGESTION";
+    public static final String TYPE_AI_REPLY = "AI_REPLY";
 }

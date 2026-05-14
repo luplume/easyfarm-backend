@@ -91,4 +91,13 @@ public class SessionController {
         sessionService.recallMessage(messageId, currentIdentityType);
         return Result.success();
     }
+
+    @PostMapping("/{sessionId}/transfer-human")
+    @Operation(summary = "转接人工客服", description = "请求转接人工客服，通知对方需要人工处理")
+    public Result<Void> transferToHuman(
+            @Parameter(description = "会话ID") @PathVariable Long sessionId,
+            @Parameter(description = "当前身份类型: CONSUMER/FARMER/ADMIN") @RequestParam(required = false) String currentIdentityType) throws BusinessException {
+        sessionService.transferToHuman(sessionId, currentIdentityType);
+        return Result.success();
+    }
 }
