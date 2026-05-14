@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "file.storage")
 public class FileStorageProperties {
 
-    private String uploadPath = "./uploads";
+    private String uploadPath = "../uploads";
 
     private String accessPath = "/uploads";
 
