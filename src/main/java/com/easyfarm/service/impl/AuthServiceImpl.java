@@ -1,9 +1,11 @@
 package com.easyfarm.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.easyfarm.common.Constants;
 import com.easyfarm.common.ErrorCode;
 import com.easyfarm.entity.Consumer;
 import com.easyfarm.entity.User;
+import com.easyfarm.entity.UserRole;
 import com.easyfarm.entity.dto.LoginRequest;
 import com.easyfarm.entity.dto.LoginResponse;
 import com.easyfarm.entity.dto.RegisterRequest;
@@ -13,6 +15,7 @@ import com.easyfarm.security.SecurityConstants;
 import com.easyfarm.security.TokenService;
 import com.easyfarm.security.UserContext;
 import com.easyfarm.service.IAuthService;
+import com.easyfarm.service.IUserRoleService;
 import com.easyfarm.service.IUserService;
 import com.easyfarm.utils.JwtUtils;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +41,7 @@ public class AuthServiceImpl implements IAuthService {
     private final TokenService tokenService;
     private final RedisTemplate<String, Object> redisTemplate;
     private final ConsumerMapper consumerMapper;
+    private final IUserRoleService userRoleService;
 
     @Value("${spring.security.login.max-attempts}")
     private int maxLoginAttempts;
@@ -99,6 +103,13 @@ public class AuthServiceImpl implements IAuthService {
         consumer.setCreatedTime(LocalDateTime.now());
         consumer.setUpdatedTime(LocalDateTime.now());
         consumerMapper.insert(consumer);
+
+        UserRole consumerRole = new UserRole();
+        consumerRole.setUserId(user.getId());
+        consumerRole.setRoleId(Constants.ROLE_CONSUMER_ID);
+        consumerRole.setCreatedTime(LocalDateTime.now());
+        consumerRole.setUpdatedTime(LocalDateTime.now());
+        userRoleService.save(consumerRole);
     }
 
     @Override
