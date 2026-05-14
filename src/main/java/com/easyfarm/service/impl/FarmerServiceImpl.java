@@ -265,6 +265,17 @@ public class FarmerServiceImpl extends ServiceImpl<FarmerMapper, Farmer> impleme
                 userRole.setUpdatedTime(LocalDateTime.now());
                 userRoleMapper.insert(userRole);
             }
+
+            Shop shop = shopService.getOne(
+                    new LambdaQueryWrapper<Shop>()
+                            .eq(Shop::getFarmerId, farmer.getId())
+            );
+            if (shop != null) {
+                shop.setStatus(1);
+                shop.setOpenTime(LocalDateTime.now());
+                shop.setUpdatedTime(LocalDateTime.now());
+                shopService.updateById(shop);
+            }
         }
     }
 
