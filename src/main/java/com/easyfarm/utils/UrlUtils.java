@@ -40,4 +40,27 @@ public class UrlUtils {
         }
         return getFullUrl(relativePath);
     }
+    
+    public static String getRelativeUrl(String fullUrl) {
+        if (!StringUtils.hasText(fullUrl)) {
+            return fullUrl;
+        }
+        
+        if (!StringUtils.hasText(baseUrl)) {
+            return fullUrl;
+        }
+        
+        if (fullUrl.startsWith(baseUrl)) {
+            String relativePath = fullUrl.substring(baseUrl.length());
+            if (relativePath.isEmpty()) {
+                return fullUrl;
+            }
+            if (!relativePath.startsWith("/")) {
+                return "/" + relativePath;
+            }
+            return relativePath;
+        }
+        
+        return fullUrl;
+    }
 }

@@ -131,6 +131,9 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         Product product = new Product();
         BeanUtils.copyProperties(productCreateReq, product);
         
+        product.setCoverImage(UrlUtils.getRelativeUrl(productCreateReq.getCoverImage()));
+        product.setSliderImages(processSliderImagesToRelative(productCreateReq.getSliderImages()));
+        
         String productCode = generateProductCode();
         product.setProductCode(productCode);
         product.setFarmerId(farmerId);
@@ -157,17 +160,22 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
 
         checkProductPermission(existingProduct.getFarmerId());
 
-        if (StringUtils.hasText(productUpdateReq.getCoverImage()) 
-                && !productUpdateReq.getCoverImage().equals(existingProduct.getCoverImage())) {
+        String newCoverImage = UrlUtils.getRelativeUrl(productUpdateReq.getCoverImage());
+        if (StringUtils.hasText(newCoverImage) 
+                && !newCoverImage.equals(existingProduct.getCoverImage())) {
             if (StringUtils.hasText(existingProduct.getCoverImage())) {
                 fileStorageService.deleteFile(existingProduct.getCoverImage());
             }
         }
         
-        if (StringUtils.hasText(productUpdateReq.getSliderImages()) 
-                && !productUpdateReq.getSliderImages().equals(existingProduct.getSliderImages())) {
-            deleteRemovedSliderImages(existingProduct.getSliderImages(), productUpdateReq.getSliderImages());
+        String newSliderImages = processSliderImagesToRelative(productUpdateReq.getSliderImages());
+        if (StringUtils.hasText(newSliderImages) 
+                && !newSliderImages.equals(existingProduct.getSliderImages())) {
+            deleteRemovedSliderImages(existingProduct.getSliderImages(), newSliderImages);
         }
+        
+        productUpdateReq.setCoverImage(newCoverImage);
+        productUpdateReq.setSliderImages(newSliderImages);
         
         BeanUtils.copyProperties(productUpdateReq, existingProduct, "id", "productCode", "farmerId", "shopId", "createdTime", "isDeleted");
         existingProduct.setUpdatedTime(LocalDateTime.now());
@@ -365,6 +373,39 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
                         result.append(",");
                     }
                     result.append("\"").append(UrlUtils.getFullUrl(url)).append("\"");
+                }
+            }
+            result.append("]");
+            return result.toString();
+        } catch (Exception e) {
+            return sliderImages;
+        }
+    }
+    
+    private String processSliderImagesToRelative(String sliderImages) {
+        if (!StringUtils.hasText(sliderImages)) {
+            return sliderImages;
+        }
+        
+        try {
+            String cleaned = sliderImages.trim();
+            if (cleaned.startsWith("[") && cleaned.endsWith("]")) {
+                cleaned = cleaned.substring(1, cleaned.length() - 1);
+            }
+            
+            if (cleaned.isEmpty()) {
+                return sliderImages;
+            }
+            
+            StringBuilder result = new StringBuilder("[");
+            String[] parts = cleaned.split(",");
+            for (int i = 0; i < parts.length; i++) {
+                String url = parts[i].trim().replace("\"", "");
+                if (StringUtils.hasText(url)) {
+                    if (i > 0) {
+                        result.append(",");
+                    }
+                    result.append("\"").append(UrlUtils.getRelativeUrl(url)).append("\"");
                 }
             }
             result.append("]");
