@@ -213,6 +213,20 @@ public class SessionServiceImpl extends ServiceImpl<SessionMapper, Session> impl
         
         if (isFirst || isSecond) {
             update(updateWrapper);
+            pushReadNotification(sessionId, userId, identityType);
+        }
+    }
+
+    private void pushReadNotification(Long sessionId, Integer userId, String identityType) {
+        try {
+            Map<String, Object> readData = new HashMap<>();
+            readData.put("sessionId", sessionId);
+            readData.put("identityType", identityType);
+            
+            WsMessage<Map<String, Object>> wsMessage = WsMessage.of(WsMessage.TYPE_READ, readData);
+            webSocketSessionManager.sendMessageToUser(userId, wsMessage);
+        } catch (Exception e) {
+            log.error("WebSocket推送已读通知失败: {}", e.getMessage());
         }
     }
 
@@ -365,10 +379,19 @@ public class SessionServiceImpl extends ServiceImpl<SessionMapper, Session> impl
         switch (identityType) {
             case "CONSUMER":
                 Consumer consumer = consumerService.getById(identityId);
-                return consumer != null ? (consumer.getNickname() != null ? consumer.getNickname() : consumer.getRealName()) : "消费者";
+                return consumer != null ? consumer.getRealName() : "消费者";
             case "FARMER":
                 Farmer farmer = farmerService.getById(identityId);
-                return farmer != null ? farmer.getRealName() : "农户";
+                if (farmer != null) {
+                    LambdaQueryWrapper<Shop> shopWrapper = new LambdaQueryWrapper<>();
+                    shopWrapper.eq(Shop::getFarmerId, identityId).select(Shop::getShopName);
+                    Shop shop = shopService.getOne(shopWrapper);
+                    if (shop != null && shop.getShopName() != null) {
+                        return shop.getShopName();
+                    }
+                    return farmer.getRealName();
+                }
+                return "农户";
             case Constants.IDENTITY_TYPE_AI:
                 return Constants.AI_SYSTEM_NAME;
             default:
@@ -391,6 +414,12 @@ public class SessionServiceImpl extends ServiceImpl<SessionMapper, Session> impl
             case "FARMER":
                 Farmer farmer = farmerService.getById(identityId);
                 if (farmer != null) {
+                    LambdaQueryWrapper<Shop> shopWrapper = new LambdaQueryWrapper<>();
+                    shopWrapper.eq(Shop::getFarmerId, identityId).select(Shop::getAvatar);
+                    Shop shop = shopService.getOne(shopWrapper);
+                    if (shop != null && shop.getAvatar() != null) {
+                        return shop.getAvatar();
+                    }
                     Integer userId = farmer.getUserId();
                     User user = userMapper.selectOne(
                         new LambdaQueryWrapper<User>().eq(User::getId, userId).select(User::getAvatar)

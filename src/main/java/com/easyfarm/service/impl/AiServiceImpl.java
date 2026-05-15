@@ -214,31 +214,55 @@ public class AiServiceImpl implements IAiService {
             session.setLastMessageType(Constants.MSG_TYPE_AI);
             session.setLastMessageTime(LocalDateTime.now());
             session.setUpdatedTime(LocalDateTime.now());
-            session.setFirstParticipantUnread(0);
-            session.setSecondParticipantUnread(0);
+            
+            if (session.getFirstParticipantType().equals("CONSUMER")) {
+                Integer unread = session.getFirstParticipantUnread();
+                session.setFirstParticipantUnread(unread != null ? unread + 1 : 1);
+            } else if (session.getSecondParticipantType().equals("CONSUMER")) {
+                Integer unread = session.getSecondParticipantUnread();
+                session.setSecondParticipantUnread(unread != null ? unread + 1 : 1);
+            }
             sessionMapper.updateById(session);
 
-            Map<String, Object> replyData = new HashMap<>();
-            replyData.put("id", aiMessage.getId());
-            replyData.put("sessionId", sessionId);
-            replyData.put("senderId", farmerId);
-            replyData.put("senderType", "FARMER");
-            replyData.put("senderName", Constants.AI_SYSTEM_NAME);
-            replyData.put("senderAvatar", Constants.AI_SYSTEM_AVATAR);
-            replyData.put("content", reply);
-            replyData.put("msgType", Constants.MSG_TYPE_AI);
-            replyData.put("status", Constants.MSG_STATUS_NORMAL);
-            replyData.put("createdTime", aiMessage.getCreatedTime());
+            Map<String, Object> consumerReplyData = new HashMap<>();
+            consumerReplyData.put("id", aiMessage.getId());
+            consumerReplyData.put("sessionId", sessionId);
+            consumerReplyData.put("senderId", Constants.AI_SYSTEM_ID);
+            consumerReplyData.put("senderType", Constants.IDENTITY_TYPE_AI);
+            consumerReplyData.put("senderName", Constants.AI_SYSTEM_NAME);
+            consumerReplyData.put("senderAvatar", Constants.AI_SYSTEM_AVATAR);
+            consumerReplyData.put("content", reply);
+            consumerReplyData.put("msgType", Constants.MSG_TYPE_AI);
+            consumerReplyData.put("status", Constants.MSG_STATUS_NORMAL);
+            consumerReplyData.put("createdTime", aiMessage.getCreatedTime());
 
             if (consumerUserId != null) {
-                WsMessage<Map<String, Object>> newMsgWs = WsMessage.of(WsMessage.TYPE_NEW_MESSAGE, replyData);
-                webSocketSessionManager.sendMessageToUser(consumerUserId, newMsgWs);
+                WsMessage<Map<String, Object>> consumerMsgWs = WsMessage.of(WsMessage.TYPE_NEW_MESSAGE, consumerReplyData);
+                webSocketSessionManager.sendMessageToUser(consumerUserId, consumerMsgWs);
             }
+
+            Map<String, Object> farmerReplyData = new HashMap<>();
+            farmerReplyData.put("id", aiMessage.getId());
+            farmerReplyData.put("sessionId", sessionId);
+            farmerReplyData.put("senderId", farmerId);
+            farmerReplyData.put("senderType", "FARMER");
+            farmerReplyData.put("senderName", Constants.AI_SYSTEM_NAME);
+            farmerReplyData.put("senderAvatar", Constants.AI_SYSTEM_AVATAR);
+            farmerReplyData.put("content", reply);
+            farmerReplyData.put("msgType", Constants.MSG_TYPE_AI);
+            farmerReplyData.put("status", Constants.MSG_STATUS_NORMAL);
+            farmerReplyData.put("createdTime", aiMessage.getCreatedTime());
 
             Integer farmerUserId = webSocketSessionManager.getUserIdByIdentity(farmerId, "FARMER");
             if (farmerUserId != null) {
-                WsMessage<Map<String, Object>> farmerMsgWs = WsMessage.of(WsMessage.TYPE_NEW_MESSAGE, replyData);
+                WsMessage<Map<String, Object>> farmerMsgWs = WsMessage.of(WsMessage.TYPE_NEW_MESSAGE, farmerReplyData);
                 webSocketSessionManager.sendMessageToUser(farmerUserId, farmerMsgWs);
+                
+                Map<String, Object> readData = new HashMap<>();
+                readData.put("sessionId", sessionId);
+                readData.put("identityType", "FARMER");
+                WsMessage<Map<String, Object>> readWs = WsMessage.of(WsMessage.TYPE_READ, readData);
+                webSocketSessionManager.sendMessageToUser(farmerUserId, readWs);
             }
 
             log.info("农户AI自动回复推送成功: sessionId={}", sessionId);
@@ -298,9 +322,6 @@ public class AiServiceImpl implements IAiService {
                 replyData.put("msgType", Constants.MSG_TYPE_AI);
                 replyData.put("status", Constants.MSG_STATUS_NORMAL);
                 replyData.put("createdTime", aiMessage.getCreatedTime());
-
-                WsMessage<Map<String, Object>> wsMessage = WsMessage.of(WsMessage.TYPE_AI_REPLY, replyData);
-                webSocketSessionManager.sendMessageToUser(senderUserId, wsMessage);
 
                 WsMessage<Map<String, Object>> newMsgWs = WsMessage.of(WsMessage.TYPE_NEW_MESSAGE, replyData);
                 webSocketSessionManager.sendMessageToUser(senderUserId, newMsgWs);
@@ -434,22 +455,4 @@ public class AiServiceImpl implements IAiService {
         return "暂无相关订单信息";
     }
 
-    private Map<String, String> parseSuggestions(String aiResponse) {
-        try {
-            String jsonStr = aiResponse.trim();
-            int start = jsonStr.indexOf('{');
-            int end = jsonStr.lastIndexOf('}');
-            if (start >= 0 && end > start) {
-                jsonStr = jsonStr.substring(start, end + 1);
-            }
-            return objectMapper.readValue(jsonStr, new TypeReference<Map<String, String>>() {});
-        } catch (Exception e) {
-            log.warn("解析AI回复建议JSON失败: {}, 原始响应: {}", e.getMessage(), aiResponse);
-            Map<String, String> fallback = new HashMap<>();
-            fallback.put("recommended", aiResponse);
-            fallback.put("formal", aiResponse);
-            fallback.put("brief", aiResponse);
-            return fallback;
-        }
-    }
 }

@@ -25,8 +25,17 @@
             m.session_id,
             m.sender_id,
             m.sender_type,
-            m.sender_name,
-            m.sender_avatar,
+            CASE 
+                WHEN m.sender_type = 'CONSUMER' THEN COALESCE(c.real_name, m.sender_name)
+                WHEN m.sender_type = 'FARMER' THEN COALESCE(s.shop_name, f.real_name, m.sender_name)
+                WHEN m.sender_type = 'AI_SYSTEM' THEN 'AI客服'
+                ELSE m.sender_name
+            END AS sender_name,
+            CASE 
+                WHEN m.sender_type = 'FARMER' THEN COALESCE(s.avatar, u_f.avatar, m.sender_avatar)
+                WHEN m.sender_type = 'CONSUMER' THEN COALESCE(u_c.avatar, m.sender_avatar)
+                ELSE m.sender_avatar
+            END AS sender_avatar,
             m.receiver_id,
             m.receiver_type,
             m.content,
@@ -36,6 +45,11 @@
             CASE WHEN m.sender_id = #{identityId} AND m.sender_type = #{identityType} THEN 1 ELSE 0 END AS is_self,
             m.created_time
         FROM message m
+        LEFT JOIN consumer c ON m.sender_type = 'CONSUMER' AND m.sender_id = c.id
+        LEFT JOIN user u_c ON c.user_id = u_c.id
+        LEFT JOIN farmer f ON m.sender_type = 'FARMER' AND m.sender_id = f.id
+        LEFT JOIN user u_f ON f.user_id = u_f.id
+        LEFT JOIN shop s ON m.sender_type = 'FARMER' AND s.farmer_id = m.sender_id
         WHERE m.session_id = #{sessionId}
           AND m.status IN (0, 1)
         ORDER BY m.created_time ASC
