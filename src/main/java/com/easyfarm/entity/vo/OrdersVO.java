@@ -27,8 +27,14 @@ public class OrdersVO implements Serializable {
     @Schema(description = "消费者昵称")
     private String consumerNickname;
 
+    @Schema(description = "消费者真实姓名")
+    private String consumerRealName;
+
     @Schema(description = "消费者手机号")
     private String consumerPhone;
+
+    @Schema(description = "消费者头像")
+    private String consumerAvatar;
 
     @Schema(description = "关联地址表ID")
     private Integer addressId;

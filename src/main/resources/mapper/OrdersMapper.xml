@@ -12,6 +12,8 @@
         <result column="detail_unit_price" property="unitPrice"/>
         <result column="detail_total_price" property="totalPrice"/>
         <result column="detail_unit" property="unit"/>
+        <result column="detail_shop_name" property="shopName"/>
+        <result column="detail_shop_avatar" property="shopAvatar"/>
     </resultMap>
 
     <resultMap id="OrdersVOResultMap" type="com.easyfarm.entity.vo.OrdersVO">
@@ -19,7 +21,9 @@
         <result column="order_no" property="orderNo"/>
         <result column="consumer_id" property="consumerId"/>
         <result column="consumer_nickname" property="consumerNickname"/>
+        <result column="consumer_real_name" property="consumerRealName"/>
         <result column="consumer_phone" property="consumerPhone"/>
+        <result column="consumer_avatar" property="consumerAvatar"/>
         <result column="address_id" property="addressId"/>
         <result column="receiver" property="receiver"/>
         <result column="phone" property="phone"/>
@@ -53,7 +57,9 @@
             o.order_no,
             o.consumer_id,
             c.nickname AS consumer_nickname,
+            c.real_name AS consumer_real_name,
             u.phone AS consumer_phone,
+            u.avatar AS consumer_avatar,
             o.address_id,
             a.receiver,
             a.phone,
@@ -113,9 +119,12 @@
             od.quantity AS detail_quantity,
             od.unit_price AS detail_unit_price,
             od.total_price AS detail_total_price,
-            p.unit AS detail_unit
+            p.unit AS detail_unit,
+            s.shop_name AS detail_shop_name,
+            s.avatar AS detail_shop_avatar
         FROM order_detail od
         LEFT JOIN product p ON od.product_id = p.id
+        LEFT JOIN shop s ON p.shop_id = s.id
         WHERE od.order_id = #{orderId}
     </select>
 
@@ -125,7 +134,9 @@
             o.order_no,
             o.consumer_id,
             c.nickname AS consumer_nickname,
+            c.real_name AS consumer_real_name,
             u.phone AS consumer_phone,
+            u.avatar AS consumer_avatar,
             o.address_id,
             a.receiver,
             a.phone,

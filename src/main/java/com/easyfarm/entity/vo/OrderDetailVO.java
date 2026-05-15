@@ -38,4 +38,10 @@ public class OrderDetailVO implements Serializable {
 
     @Schema(description = "商品单位")
     private String unit;
+
+    @Schema(description = "店铺名称")
+    private String shopName;
+
+    @Schema(description = "店铺头像")
+    private String shopAvatar;
 }
